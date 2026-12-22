@@ -1,0 +1,87 @@
+import type { Preset, Template, TemplateItem } from '../types';
+
+/** 起床から運動までの朝ルーティン。ジム日・オフ日で共通 */
+const MORNING: TemplateItem[] = [
+  { time: '07:31', kind: 'routine', label: 'カーテンを開ける', notify: true },
+  { time: '07:33', kind: 'routine', label: '水を飲む', notify: true },
+  { time: '07:40', kind: 'routine', label: '着替える', notify: true },
+];
+
+/** 夜の共通項目 */
+const NIGHT: TemplateItem[] = [
+  { time: '22:00', kind: 'stretch', label: 'ストレッチ 5分', notify: true },
+  { time: '22:10', kind: 'kegel', label: 'ケーゲル 3セット', notify: true },
+  { time: '23:00', kind: 'plan', label: '明日の予定を決める', notify: true },
+];
+
+const fitbox = (minutes: number): TemplateItem => ({
+  time: '07:45',
+  kind: 'fitbox',
+  label: `フィットボクシング ${minutes}分`,
+  notify: true,
+});
+
+const gym = (day: 'push' | 'pull' | 'legs'): TemplateItem => ({
+  time: '20:05',
+  kind: 'gym',
+  label: `ジム（${day === 'push' ? 'Push' : day === 'pull' ? 'Pull' : 'Legs'}）`,
+  workoutDay: day,
+  notify: true,
+});
+
+/**
+ * 曜日別テンプレート。dow は 0=日曜。
+ * 月水金が終業後ジム、土は予備日、日は完全休養。
+ */
+export const TEMPLATES: Template[] = [
+  { dow: 0, items: [...MORNING, fitbox(30), ...NIGHT] }, // 日: 完全休養
+  { dow: 1, items: [...MORNING, fitbox(10), gym('push'), ...NIGHT] },
+  { dow: 2, items: [...MORNING, fitbox(30), ...NIGHT] },
+  { dow: 3, items: [...MORNING, fitbox(10), gym('pull'), ...NIGHT] },
+  { dow: 4, items: [...MORNING, fitbox(30), ...NIGHT] },
+  { dow: 5, items: [...MORNING, fitbox(10), gym('legs'), ...NIGHT] },
+  {
+    dow: 6, // 土: 予備日。平日に飛んだ分を回収する
+    items: [
+      ...MORNING,
+      fitbox(30),
+      { time: null, kind: 'gym', label: 'ジム（予備枠・任意）', notify: false },
+      ...NIGHT,
+    ],
+  },
+];
+
+/** 差し替え用プリセット */
+export const PRESETS: Preset[] = [
+  {
+    id: 'normal',
+    name: '通常（平日）',
+    items: [], // 空＝曜日テンプレートをそのまま使う
+  },
+  {
+    id: 'trip',
+    name: '出張',
+    items: [...MORNING, ...NIGHT],
+  },
+  {
+    id: 'rest',
+    name: '休息日',
+    items: [
+      { time: '22:00', kind: 'stretch', label: 'ストレッチ 5分', notify: true },
+      { time: '22:10', kind: 'kegel', label: 'ケーゲル 3セット', notify: true },
+      { time: '23:00', kind: 'plan', label: '明日の予定を決める', notify: true },
+    ],
+  },
+  {
+    id: 'holiday',
+    name: '休日',
+    items: [
+      ...MORNING,
+      { time: '07:45', kind: 'fitbox', label: 'フィットボクシング 30分', notify: true },
+      { time: null, kind: 'gym', label: 'ジム（時間は任意）', notify: false },
+      ...NIGHT,
+    ],
+  },
+];
+
+export const PRESET_BY_ID = Object.fromEntries(PRESETS.map((p) => [p.id, p]));

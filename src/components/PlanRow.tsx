@@ -1,0 +1,78 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { PlanItem } from '../types';
+import { colors, kindColor, radius, spacing } from '../constants/theme';
+
+type Props = {
+  item: PlanItem;
+  onToggle?: () => void;
+  onPress?: () => void;
+  /** 右端に出す補助テキスト（「記録する →」など） */
+  action?: string;
+  /** 予定編集モードでの削除 */
+  onDelete?: () => void;
+};
+
+export function PlanRow({ item, onToggle, onPress, action, onDelete }: Props) {
+  const accent = kindColor[item.kind] ?? colors.textDim;
+
+  return (
+    <View style={styles.row}>
+      <View style={[styles.bar, { backgroundColor: item.done ? colors.done : accent }]} />
+
+      {onToggle && (
+        <Pressable onPress={onToggle} hitSlop={10} style={styles.check}>
+          <View style={[styles.box, item.done && styles.boxDone]}>
+            {item.done && <Text style={styles.checkMark}>✓</Text>}
+          </View>
+        </Pressable>
+      )}
+
+      <Pressable style={styles.body} onPress={onPress} disabled={!onPress}>
+        <Text style={styles.time}>{item.time ?? '時間未定'}</Text>
+        <Text style={[styles.label, item.done && styles.labelDone]} numberOfLines={2}>
+          {item.label}
+        </Text>
+      </Pressable>
+
+      {action && <Text style={styles.action}>{action}</Text>}
+
+      {onDelete && (
+        <Pressable onPress={onDelete} hitSlop={10}>
+          <Text style={styles.delete}>✕</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    paddingRight: spacing.md,
+    marginBottom: spacing.sm,
+    overflow: 'hidden',
+  },
+  bar: { width: 4, alignSelf: 'stretch', marginRight: spacing.md },
+  check: { paddingRight: spacing.md },
+  box: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxDone: { backgroundColor: colors.done, borderColor: colors.done },
+  checkMark: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  body: { flex: 1 },
+  time: { color: colors.textDim, fontSize: 12, marginBottom: 2 },
+  label: { color: colors.text, fontSize: 16 },
+  labelDone: { color: colors.textDim, textDecorationLine: 'line-through' },
+  action: { color: colors.accent, fontSize: 13, marginLeft: spacing.sm },
+  delete: { color: colors.textDim, fontSize: 16, paddingLeft: spacing.md },
+});
