@@ -17,8 +17,8 @@ echo [3/4] Expo login  ^(enter your Expo account^)
 call npx eas whoami || call npx eas login
 if errorlevel 1 goto :err
 echo.
-echo [4/4] build APK  ^(cloud build, 10-20 min^)
-call npx eas build -p android --profile preview
+echo [4/4] build development APK  ^(cloud build, 10-20 min^)
+call npx eas build -p android --profile development
 if errorlevel 1 goto :err
 echo.
 echo Done. Open the URL above to download the APK.

@@ -52,14 +52,26 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
 
 ## ビルド
 
+開発中は **development ビルド**（開発クライアント）を使う。JS だけの変更は
+ホットリロードで反映され、クラウドビルドを待ち直さずに済む。
+
 ```
 npm install
 npm install -g eas-cli
 npx eas login
-npx eas build -p android --profile preview   # APK が出る
+npx eas build -p android --profile development   # APK が出る
+npx expo start --dev-client                      # 端末はこの dev サーバに繋ぐ
 ```
 
-`build-apk.bat` が同じ内容をまとめてある。
+`build-apk.bat` が同じ内容をまとめてある（login とビルドまで）。
+
+**APK を焼き直す必要があるのは、ネイティブ構成が変わったときだけ**。
+`app.json` の plugins / permissions を触ったとき、新しい `expo-*` パッケージを
+足したとき、SDK を上げたとき。画面やロジックの変更では不要。
+
+`development` プロファイルは `developmentClient: true` なので、
+`expo-dev-client` が依存に入っていることが前提（入っていないと、ビルドは通るが
+`--dev-client` で接続できない APK が出る）。
 
 **注意**: 一部の実行環境では `api.expo.dev` がブロックされており、`npx expo install --fix` と
 `eas build` が動かない。その場合は `node_modules/expo/bundledNativeModules.json` を読んで
