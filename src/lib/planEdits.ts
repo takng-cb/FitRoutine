@@ -2,8 +2,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import type { PlanItem } from '../types';
 import { timeToDate } from './date';
 import { habitMessage } from './habit';
-import { cancelDay, cancelSafety, rescheduleDay, scheduleSafety } from './notifications';
-import { confirmPlan, getPlanItems, isConfirmed, unconfirmPlan } from './plans';
+import { cancelDay, cancelItem, cancelSafety, rescheduleDay, scheduleSafety } from './notifications';
+import { confirmPlan, getPlanItems, isConfirmed, toggleDone, unconfirmPlan } from './plans';
 
 /**
  * 予定を編集（追加・削除・時刻変更・通知の切り替え）した後に呼ぶ。
@@ -18,6 +18,20 @@ export async function afterEdit(db: SQLiteDatabase, date: string): Promise<PlanI
   }
   await ensureSafety(db, date);
   return getPlanItems(db, date);
+}
+
+/**
+ * 項目の完了を変える（今日の画面の丸、記録画面、食事・筋トレの画面で共通）。
+ * 完了にしたらその項目の通知を取り消し、未完了に戻したら確定済みの日だけ通知を貼り直す。
+ * どちらの場合も、確定忘れの保険を次の未完了の項目に付け替える
+ */
+export async function setItemDone(db: SQLiteDatabase, date: string, itemId: number, done: boolean): Promise<void> {
+  await toggleDone(db, itemId, done);
+  if (done) await cancelItem(date, itemId);
+  else if (await isConfirmed(db, date)) {
+    await rescheduleDay(date, await getPlanItems(db, date), await habitMessage(db, date));
+  }
+  await ensureSafety(db, date);
 }
 
 /**

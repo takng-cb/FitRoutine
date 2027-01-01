@@ -15,15 +15,18 @@ export async function migrateDb(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   let current = row?.user_version ?? 0;
 
+  // 1つずつ、版の番号の書き込みと同じトランザクションで流す。途中でアプリが落ちても、
+  // 次の起動で同じマイグレーションを2回流して（列の二重追加などで）起動できなくなることがない
   while (current < SCHEMA_VERSION) {
     const next = current + 1;
     const sql = MIGRATIONS[next];
     if (!sql) break;
-    await db.execAsync(sql);
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      await tx.execAsync(sql);
+      await tx.execAsync(`PRAGMA user_version = ${next}`);
+    });
     current = next;
   }
-
-  await db.execAsync(`PRAGMA user_version = ${current}`);
   await seedIfEmpty(db);
   await ensureTemplates(db);
 }

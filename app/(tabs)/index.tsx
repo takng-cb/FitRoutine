@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { PlanRow } from '../../src/components/PlanRow';
 import { GearIcon } from '../../src/components/TabIcons';
 import { colors, font, radius, spacing, tint } from '../../src/constants/theme';
 import { recordRouteOf } from '../../src/domain/records';
-import { logSummary, logsOfDate } from '../../src/lib/activityLogs';
+import { deleteLogForItem, logSummary, logsOfDate } from '../../src/lib/activityLogs';
 import { getMeals, totalOf } from '../../src/lib/meals';
 import { activityOf } from '../../src/domain/activities';
 import { templateForDate, templateProgress } from '../../src/lib/templates';
@@ -28,7 +28,7 @@ import {
   shouldAskYesterday,
   yesterdaySummary,
 } from '../../src/lib/habit';
-import { afterEdit, confirmAndSchedule, ensureSafety, refreshMessages } from '../../src/lib/planEdits';
+import { afterEdit, confirmAndSchedule, ensureSafety, refreshMessages, setItemDone } from '../../src/lib/planEdits';
 import {
   addItem,
   deleteItem,
@@ -125,9 +125,6 @@ export default function TodayScreen() {
     await ensureSafety(db, tomorrow);
   }, [db, date, refreshHabit, refreshMeta]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
 
   useFocusEffect(
     useCallback(() => {
@@ -137,15 +134,15 @@ export default function TodayScreen() {
 
   const onToggle = async (item: PlanItem) => {
     const next = !item.done;
-    await toggleDone(db, item.id, next);
-    if (next) await cancelItem(date, item.id);
+    // 記録を持つ項目（時間・セット数）を丸で未完了に戻したら、記録も消す（丸と記録が食い違わないように）
+    const rec = activityOf(item.kind).recorder;
+    if (!next && (rec.kind === 'session' || rec.kind === 'tally')) await deleteLogForItem(db, item.id);
+    await setItemDone(db, date, item.id, next);
     const list = await getPlanItems(db, date);
     setItems(list);
-    // 完了を取り消したら、その項目の通知を戻す（確定済みの日だけ。未確定の日は通知を持たない）
-    if (!next && confirmed) await rescheduleDay(date, list, await habitMessage(db, date));
-    // 未確定の日は、保険の1件を次の未完了の項目に付け替える
-    await ensureSafety(db, date);
+    await refreshMeta(list);
   };
+
 
   /** 「昨日はできた？」に答える。null で答えを取り消す */
   const onAnswer = async (value: SelfJudgment) => {
