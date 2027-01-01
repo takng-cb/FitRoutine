@@ -24,7 +24,8 @@
 app/_layout.tsx          SQLiteProvider + 通知権限の初期化
 app/(tabs)/index.tsx     今日の予定、完了チェック、習慣化カウントダウン、休んだ翌日の立て直し
 app/(tabs)/tomorrow.tsx  翌日の予定、プリセット適用、確定で通知セット
-app/(tabs)/logs.tsx      体重・体脂肪、食事記録
+app/(tabs)/logs.tsx      記録タブ。上の切り替えで「からだ／食事／ジム」に分ける（中身は src/components/logs/）
+src/components/logs/     記録タブの欄（BodySection＝体重・体脂肪と推移、MealSection＝食事、GymSection＝筋トレの入口と最近の記録）
 app/workout/[date].tsx   種目別の筋トレ記録（前回値を初期表示、±ボタン）
 src/db/                  スキーマ、マイグレーション、シード
 src/domain/              Domain と Activity の宣言（下の「設計の考え方」）、フォーム動画の対応表（formGuides.ts）
