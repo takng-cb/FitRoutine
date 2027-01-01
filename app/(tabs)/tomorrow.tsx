@@ -8,12 +8,13 @@ import { PRESETS } from '../../src/constants/schedule';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { formatDateJa } from '../../src/lib/date';
 import { useDateKey } from '../../src/lib/useDateKey';
-import { afterEdit, clearAfterReplace, confirmAndSchedule } from '../../src/lib/planEdits';
+import { afterEdit, clearAfterReplace, confirmAndSchedule, ensureSafety } from '../../src/lib/planEdits';
 import {
   addItem,
   applyPreset,
   deleteItem,
   ensurePlan,
+  updateItemNotify,
   updateItemTime,
 } from '../../src/lib/plans';
 import { pickTime } from '../../src/lib/timePicker';
@@ -36,6 +37,8 @@ export default function TomorrowScreen() {
     );
     setPreset(row?.preset_id ?? 'normal');
     setConfirmed(row?.confirmed === 1);
+    // 確定忘れの保険（未確定なら、次の1件だけ通知）
+    await ensureSafety(db, date);
   }, [db, date]);
 
   useFocusEffect(
@@ -47,7 +50,7 @@ export default function TomorrowScreen() {
   const onPreset = async (id: string) => {
     const list = await applyPreset(db, date, id);
     // 差し替えると未確定に戻るので、古い項目の通知を取り消す
-    await clearAfterReplace(date);
+    await clearAfterReplace(db, date);
     setItems(list);
     setPreset(id);
     setConfirmed(false);
@@ -64,6 +67,12 @@ export default function TomorrowScreen() {
     const t = await pickTime(item.time);
     if (t === undefined) return;
     await updateItemTime(db, item.id, t);
+    setItems(await afterEdit(db, date));
+    setConfirmed(false);
+  };
+
+  const onToggleNotify = async (item: PlanItem) => {
+    await updateItemNotify(db, item.id, !item.notify);
     setItems(await afterEdit(db, date));
     setConfirmed(false);
   };
@@ -106,6 +115,7 @@ export default function TomorrowScreen() {
           item={item}
           onDelete={() => onDelete(item)}
           onPressTime={() => onPressTime(item)}
+          onToggleNotify={() => onToggleNotify(item)}
         />
       ))}
 
@@ -114,7 +124,7 @@ export default function TomorrowScreen() {
       <Pressable onPress={() => setAdding(true)} style={styles.add} accessibilityRole="button">
         <Text style={styles.addText}>＋ 予定を追加</Text>
       </Pressable>
-      <Text style={styles.editHint}>時刻を押すと変更できます</Text>
+      <Text style={styles.editHint}>時刻を押すと変更、ベルで通知のオン／オフ</Text>
 
       <Pressable
         onPress={onConfirm}

@@ -83,6 +83,38 @@ export async function cancelDay(date: string): Promise<void> {
   }
 }
 
+const safetyId = (date: string) => `${date}#safety`;
+
+/**
+ * 確定忘れの保険。未確定の日でも、次の1件だけは通知する。
+ * id は `${date}#safety` なので、確定して rescheduleDay が cancelDay を呼ぶと一緒に消える
+ */
+export async function scheduleSafety(date: string, item: PlanItem): Promise<boolean> {
+  if (!item.time) return false;
+  const when = timeToDate(date, item.time);
+  if (when.getTime() <= Date.now()) return false;
+  await cancelSafety(date);
+  await Notifications.scheduleNotificationAsync({
+    identifier: safetyId(date),
+    content: {
+      title: item.label,
+      body: '予定が未確定です。この1件だけ通知しています',
+      ...(Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {}),
+      data: { date, itemId: item.id, kind: item.kind, safety: true },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: when,
+      ...(Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {}),
+    },
+  });
+  return true;
+}
+
+export async function cancelSafety(date: string): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(safetyId(date)).catch(() => {});
+}
+
 /** 1項目だけ取り消す（完了チェック時） */
 export async function cancelItem(date: string, itemId: number): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(notificationId(date, itemId));

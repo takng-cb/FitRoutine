@@ -7,11 +7,11 @@ const MORNING: TemplateItem[] = [
   { time: '07:40', kind: 'routine', label: '着替える', notify: true },
 ];
 
-/** 夜の共通項目 */
+/** 夜の共通項目。通知は既定でオフ（2027-01-01 利用者の判断。各行のベルでその日だけオンにできる） */
 const NIGHT: TemplateItem[] = [
-  { time: '22:00', kind: 'stretch', label: 'ストレッチ 5分', notify: true },
-  { time: '22:10', kind: 'kegel', label: 'ケーゲル 3セット', notify: true },
-  { time: '23:00', kind: 'plan', label: '明日の予定を決める', notify: true },
+  { time: '22:00', kind: 'stretch', label: 'ストレッチ 5分', notify: false },
+  { time: '22:10', kind: 'kegel', label: 'ケーゲル 3セット', notify: false },
+  { time: '23:00', kind: 'plan', label: '明日の予定を決める', notify: false },
 ];
 
 const fitbox = (minutes: number): TemplateItem => ({
@@ -67,9 +67,9 @@ export const PRESETS: Preset[] = [
     id: 'rest',
     name: '休息日',
     items: [
-      { time: '22:00', kind: 'stretch', label: 'ストレッチ 5分', notify: true },
-      { time: '22:10', kind: 'kegel', label: 'ケーゲル 3セット', notify: true },
-      { time: '23:00', kind: 'plan', label: '明日の予定を決める', notify: true },
+      { time: '22:00', kind: 'stretch', label: 'ストレッチ 5分', notify: false },
+      { time: '22:10', kind: 'kegel', label: 'ケーゲル 3セット', notify: false },
+      { time: '23:00', kind: 'plan', label: '明日の予定を決める', notify: false },
     ],
   },
   {

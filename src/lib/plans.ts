@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { PRESET_BY_ID, TEMPLATES } from '../constants/schedule';
 import type { PlanItem, TemplateItem } from '../types';
-import { addDays, dowOf } from './date';
+import { dowOf } from './date';
 
 type PlanItemRow = {
   id: number;
@@ -139,6 +139,14 @@ export async function updateItemTime(
   await db.runAsync('UPDATE plan_items SET time = ? WHERE id = ?', [time, itemId]);
 }
 
+export async function updateItemNotify(
+  db: SQLiteDatabase,
+  itemId: number,
+  notify: boolean
+): Promise<void> {
+  await db.runAsync('UPDATE plan_items SET notify = ? WHERE id = ?', [notify ? 1 : 0, itemId]);
+}
+
 export async function confirmPlan(db: SQLiteDatabase, date: string): Promise<void> {
   await db.runAsync('UPDATE daily_plans SET confirmed = 1 WHERE date = ?', [date]);
 }
@@ -155,37 +163,3 @@ export async function isConfirmed(db: SQLiteDatabase, date: string): Promise<boo
   return row?.confirmed === 1;
 }
 
-/** day で終わる連続日数。day を完了していなければ 0（currentStreak と違い、前日から数え直さない） */
-export async function streakEndingAt(db: SQLiteDatabase, day: string): Promise<number> {
-  const rows = await db.getAllAsync<{ date: string }>(
-    `SELECT DISTINCT date FROM plan_items WHERE done = 1 AND date <= ? ORDER BY date DESC`,
-    [day]
-  );
-  const set = new Set(rows.map((r) => r.date));
-  let streak = 0;
-  let d = day;
-  while (set.has(d)) {
-    streak++;
-    d = addDays(d, -1);
-  }
-  return streak;
-}
-
-/** 連続日数。予定を1つでも完了した日を「やった日」とする */
-export async function currentStreak(db: SQLiteDatabase, today: string): Promise<number> {
-  const rows = await db.getAllAsync<{ date: string }>(
-    `SELECT DISTINCT date FROM plan_items WHERE done = 1 AND date <= ? ORDER BY date DESC`,
-    [today]
-  );
-  const set = new Set(rows.map((r) => r.date));
-
-  // 今日がまだ未完了でも連続は切らさず、昨日から数える。
-  // 日付は文字列のまま進める（new Date("2027-01-01") は UTC として読まれ、時差によって1日ずれるため）
-  let streak = 0;
-  let d = set.has(today) ? today : addDays(today, -1);
-  while (set.has(d)) {
-    streak++;
-    d = addDays(d, -1);
-  }
-  return streak;
-}

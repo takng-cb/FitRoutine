@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PlanItem } from '../types';
 import { colors, radius, spacing } from '../constants/theme';
 import { activityOf } from '../domain/activities';
+import { BellIcon } from './BellIcon';
 
 type Props = {
   item: PlanItem;
@@ -15,6 +16,8 @@ type Props = {
   onPressTime?: () => void;
   /** 行を長押ししたとき */
   onLongPress?: () => void;
+  /** ベルを押したとき（通知のオン／オフ）。時刻がある項目だけベルを出す */
+  onToggleNotify?: () => void;
 };
 
 export function PlanRow({
@@ -25,6 +28,7 @@ export function PlanRow({
   onDelete,
   onPressTime,
   onLongPress,
+  onToggleNotify,
 }: Props) {
   const accent = activityOf(item.kind).plan.color;
 
@@ -65,6 +69,19 @@ export function PlanRow({
       </Pressable>
 
       {action && <Text style={styles.action}>{action}</Text>}
+
+      {onToggleNotify && item.time && (
+        <Pressable
+          onPress={onToggleNotify}
+          hitSlop={10}
+          style={styles.bell}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: item.notify }}
+          accessibilityLabel={item.notify ? '通知する（押すとオフ）' : '通知しない（押すとオン）'}
+        >
+          <BellIcon on={item.notify} color={item.notify ? colors.accent : colors.textDim} />
+        </Pressable>
+      )}
 
       {onDelete && (
         <Pressable onPress={onDelete} hitSlop={10}>
@@ -107,4 +124,5 @@ const styles = StyleSheet.create({
   labelDone: { color: colors.textDim, textDecorationLine: 'line-through' },
   action: { color: colors.accent, fontSize: 13, marginLeft: spacing.sm },
   delete: { color: colors.textDim, fontSize: 16, paddingLeft: spacing.md },
+  bell: { paddingLeft: spacing.md },
 });
