@@ -1,13 +1,14 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TrendLine } from '../../src/components/TrendLine';
 import { colors, radius, spacing } from '../../src/constants/theme';
-import { LOG_ACTIVITIES } from '../../src/domain/activities';
+import { LOG_ACTIVITIES, PLAN_ACTIVITIES } from '../../src/domain/activities';
 import { type BodyField, type DailySeries, firstBodyLogDate, getDailySeries } from '../../src/lib/bodyLogs';
-import { addDays, today } from '../../src/lib/date';
-import { NUTRITION_TARGET } from '../../src/types';
+import { addDays, formatDateJa, today } from '../../src/lib/date';
+import { recentSessions } from '../../src/lib/workouts';
+import { NUTRITION_TARGET, type WorkoutDay } from '../../src/types';
 
 /** 推移を出す項目。宣言で trend が line の活動と、その保存先の列 */
 const METRICS: { label: string; unit: string; field: BodyField }[] = [
@@ -16,6 +17,15 @@ const METRICS: { label: string; unit: string; field: BodyField }[] = [
 ]
   .filter((m) => m.activity.trend.kind === 'line')
   .map((m) => ({ label: m.activity.label, unit: m.activity.recorder.unit ?? '', field: m.field }));
+
+/** 記録の形が sets（セットの列）の活動。筋トレ欄の見出しに使う */
+const SETS_ACTIVITY = Object.values(PLAN_ACTIVITIES).find((a) => a.recorder.kind === 'sets');
+
+const WORKOUT_DAYS: { id: WorkoutDay; label: string }[] = [
+  { id: 'push', label: 'Push' },
+  { id: 'pull', label: 'Pull' },
+  { id: 'legs', label: 'Legs' },
+];
 
 const PERIODS = [
   { id: '30', label: '1か月', days: 30 },
@@ -37,6 +47,8 @@ export default function LogsScreen() {
   const [metric, setMetric] = useState<BodyField>('weight');
   const [period, setPeriod] = useState<PeriodId>('30');
   const [series, setSeries] = useState<DailySeries | null>(null);
+  const [sessions, setSessions] = useState<{ date: string; day: WorkoutDay; sets: number }[]>([]);
+  const router = useRouter();
 
   const [foods, setFoods] = useState<FoodRow[]>([]);
   const [meals, setMeals] = useState<MealRow[]>([]);
@@ -53,6 +65,8 @@ export default function LogsScreen() {
     const week = await getDailySeries(db, 'weight', addDays(date, -6), date);
     const vals = week.values.filter((v): v is number => v != null);
     setAvg7(vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : null);
+
+    setSessions(await recentSessions(db, 5));
 
     setFoods(
       await db.getAllAsync<FoodRow>(
@@ -186,6 +200,50 @@ export default function LogsScreen() {
         <Text style={styles.note}>点＝その日の記録　線＝7日移動平均</Text>
       </View>
 
+      {SETS_ACTIVITY && (
+        <>
+          <Text style={styles.section}>{SETS_ACTIVITY.label}</Text>
+          <View style={styles.card}>
+            <Text style={styles.noteTop}>予定に無い日でも、ここから今日の分を記録できます</Text>
+            <View style={styles.dayRow}>
+              {WORKOUT_DAYS.map((d) => (
+                <Pressable
+                  key={d.id}
+                  onPress={() =>
+                    router.push({ pathname: '/workout/[date]', params: { date, day: d.id } })
+                  }
+                  style={styles.dayBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={`今日の${d.label}を記録`}
+                >
+                  <Text style={styles.dayBtnText}>{d.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={[styles.noteTop, { marginTop: spacing.lg }]}>最近の記録</Text>
+            {sessions.length === 0 && <Text style={styles.note}>まだ記録がありません</Text>}
+            {sessions.map((s) => (
+              <Pressable
+                key={`${s.date}-${s.day}`}
+                onPress={() =>
+                  router.push({ pathname: '/workout/[date]', params: { date: s.date, day: s.day } })
+                }
+                style={styles.sessionRow}
+                accessibilityRole="button"
+              >
+                <Text style={styles.sessionDate}>{formatDateJa(s.date)}</Text>
+                <Text style={styles.sessionDay}>
+                  {WORKOUT_DAYS.find((d) => d.id === s.day)?.label ?? s.day}
+                </Text>
+                <Text style={styles.sessionSets}>{s.sets}セット</Text>
+                <Text style={styles.sessionArrow}>›</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
+
       <Text style={styles.section}>今日の食事</Text>
       <View style={styles.card}>
         <Text style={styles.total}>
@@ -246,6 +304,28 @@ const styles = StyleSheet.create({
   },
   note: { color: colors.textDim, fontSize: 12, marginTop: spacing.md, lineHeight: 18 },
   total: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  noteTop: { color: colors.textDim, fontSize: 12 },
+  dayRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  dayBtn: {
+    flex: 1,
+    backgroundColor: colors.gym,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  dayBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  sessionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  sessionDate: { color: colors.text, fontSize: 14, width: 108 },
+  sessionDay: { color: colors.text, fontSize: 14, flex: 1 },
+  sessionSets: { color: colors.textDim, fontSize: 12 },
+  sessionArrow: { color: colors.textDim, fontSize: 18 },
   segRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
   seg: {
     paddingHorizontal: spacing.sm,

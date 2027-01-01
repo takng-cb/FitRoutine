@@ -104,6 +104,22 @@ export async function deleteSet(db: SQLiteDatabase, id: number): Promise<void> {
   await db.runAsync('DELETE FROM workout_logs WHERE id = ?', [id]);
 }
 
+/** 最近の筋トレ。日付と分割ごとのセット数。新しい順 */
+export async function recentSessions(
+  db: SQLiteDatabase,
+  limit: number
+): Promise<{ date: string; day: WorkoutDay; sets: number }[]> {
+  const rows = await db.getAllAsync<{ date: string; day: string; sets: number }>(
+    `SELECT w.date AS date, e.workout_day AS day, COUNT(*) AS sets
+     FROM workout_logs w JOIN exercises e ON e.id = w.exercise_id
+     GROUP BY w.date, e.workout_day
+     ORDER BY w.date DESC, e.workout_day
+     LIMIT ?`,
+    [limit]
+  );
+  return rows.map((r) => ({ date: r.date, day: r.day as WorkoutDay, sets: r.sets }));
+}
+
 /** 推定1RM（Epley式）。表示用 */
 export function estimate1RM(weight: number, reps: number): number {
   if (reps <= 1) return weight;
