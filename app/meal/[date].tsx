@@ -34,6 +34,7 @@ import {
   totalOf,
 } from '../../src/lib/meals';
 import { setItemDone } from '../../src/lib/planEdits';
+import { type BurnPart, exerciseBurn } from '../../src/lib/burn';
 import { useNutritionTarget } from '../../src/lib/settings';
 import type { MealSlot } from '../../src/types';
 
@@ -61,6 +62,8 @@ export default function MealScreen() {
   const [sheet, setSheet] = useState<Sheet>('none');
   const [keepAsFood, setKeepAsFood] = useState(false);
   const target = useNutritionTarget();
+  // 運動で使った分（目安）。食べてよい量に足す（目標カロリーには運動を入れていないため）
+  const [burn, setBurn] = useState<{ total: number; parts: BurnPart[] }>({ total: 0, parts: [] });
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: `食事　${formatDateJa(date)}` });
@@ -68,6 +71,7 @@ export default function MealScreen() {
 
   const load = useCallback(async () => {
     setAll(await getMeals(db, date));
+    setBurn(await exerciseBurn(db, date));
     setItemIds(await mealItemIds(db, date));
   }, [db, date]);
 
@@ -123,7 +127,7 @@ export default function MealScreen() {
 
   const here = all.filter((m) => m.slot === slot);
   const day = totalOf(all);
-  const max = target.kcalMax;
+  const max = target.kcalMax + burn.total;
   const left = max - day.kcal;
 
   return (
@@ -140,9 +144,15 @@ export default function MealScreen() {
           </View>
           <Text style={styles.small}>
             食べた {Math.round(day.kcal).toLocaleString()} ／ 目標 {target.kcalMin.toLocaleString()}〜
-            {max.toLocaleString()} kcal
+            {target.kcalMax.toLocaleString()} kcal{burn.total > 0 ? ` ＋ 運動 ${burn.total.toLocaleString()} kcal` : ''}
           </Text>
-          <Meter value={day.kcal} max={max} zoneFrom={target.kcalMin} color={colors.meal} thick />
+          <Meter value={day.kcal} max={max} zoneFrom={target.kcalMin + burn.total} color={colors.meal} thick />
+          {burn.parts.length > 0 && (
+            <Text style={styles.small}>
+              運動：{burn.parts.map((p) => `${p.label} ${p.kcal}`).join('・')}
+              {burn.parts.some((p) => p.estimated) ? '（目安）' : ''}
+            </Text>
+          )}
           <NutrientRow
             label="たんぱく質"
             value={day.protein}
