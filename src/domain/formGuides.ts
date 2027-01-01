@@ -17,6 +17,7 @@ export interface FormGuide {
 
 const VIDEOS: Record<string, number> = {
   サイドレイズ: require('../../assets/form/side-raise.mp4'),
+  インクラインダンベルプレス: require('../../assets/form/incline-dumbbell-press.mp4'),
 };
 
 const CUES: Record<string, string[]> = {
