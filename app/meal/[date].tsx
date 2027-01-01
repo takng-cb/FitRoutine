@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   Alert,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -35,6 +36,7 @@ import {
 } from '../../src/lib/meals';
 import { setItemDone } from '../../src/lib/planEdits';
 import { type BurnPart, exerciseBurn } from '../../src/lib/burn';
+import { getGemUrl } from '../../src/lib/settings';
 import { useNutritionTarget } from '../../src/lib/settings';
 import type { MealSlot } from '../../src/types';
 
@@ -376,6 +378,21 @@ function KeepSwitch({ keepAsFood, onKeepAsFood }: Pick<SheetProps, 'keepAsFood' 
 function GemSheet({ visible, slot, keepAsFood, onKeepAsFood, onClose, onSave }: SheetProps & { onSave: (d: MealDraft[]) => void }) {
   const [paste, setPaste] = useState('');
   const [drafts, setDrafts] = useState<MealDraft[]>([]);
+  const db = useSQLiteContext();
+  const router = useRouter();
+  const [gemUrl, setGemUrl] = useState('');
+
+  useEffect(() => {
+    if (visible) getGemUrl(db).then(setGemUrl);
+  }, [db, visible]);
+
+  const openGem = async () => {
+    try {
+      await Linking.openURL(gemUrl);
+    } catch {
+      Alert.alert('Gem を開けませんでした', 'リンクを確かめてください（設定 → 食事の写真を送る Gem）');
+    }
+  };
 
   useEffect(() => {
     if (!visible) {
@@ -411,6 +428,22 @@ function GemSheet({ visible, slot, keepAsFood, onKeepAsFood, onClose, onSave }: 
   return (
     <SheetFrame visible={visible} onClose={onClose} title={`写真から ${slotLabel(slot)}を記録`}>
       <Text style={styles.steps}>1. Gem に料理の写真を送る{'\n'}2. 答えを丸ごとコピー{'\n'}3. 下のボタンで貼り付け</Text>
+      {gemUrl ? (
+        <Pressable onPress={openGem} style={styles.gemBtn} accessibilityRole="button">
+          <Text style={styles.gemBtnText}>Gem を開く</Text>
+        </Pressable>
+      ) : (
+        <Pressable
+          onPress={() => {
+            onClose();
+            router.push('/settings');
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+        >
+          <Text style={styles.link}>Gem のリンクを設定すると、ここから開けます（設定へ）</Text>
+        </Pressable>
+      )}
       <Pressable onPress={fromClipboard} style={styles.primary} accessibilityRole="button">
         <Text style={styles.primaryText}>コピーした答えを貼り付ける</Text>
       </Pressable>
@@ -629,6 +662,16 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   primaryText: { color: '#fff', fontSize: font.body, fontWeight: '700' },
+  gemBtn: {
+    borderRadius: radius.md,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.meal,
+    marginBottom: spacing.xs,
+  },
+  gemBtnText: { color: colors.meal, fontSize: font.body, fontWeight: '700' },
   input: {
     backgroundColor: colors.cardAlt,
     borderRadius: radius.sm,

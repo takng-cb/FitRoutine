@@ -114,3 +114,9 @@ export function suggestTarget(weightKg: number, bmr: number, p: Profile): Nutrit
   const carbsMax = Math.max(0, Math.round((kcalMax - proteinMin * 4 - fatMin * 9) / 4));
   return { kcalMin, kcalMax, proteinMin, proteinMax, fatMin, fatMax, carbsMin, carbsMax };
 }
+
+// ---- Gem ----
+
+/** 食事の写真を送る Gem の URL（Gem を「共有」したときのリンク）。食事の画面の「Gem を開く」で使う */
+export const getGemUrl = async (db: SQLiteDatabase) => (await getSetting(db, 'gem', { url: '' })).url;
+export const setGemUrl = (db: SQLiteDatabase, url: string) => setSetting(db, 'gem', { url });
