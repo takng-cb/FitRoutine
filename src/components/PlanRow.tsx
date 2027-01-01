@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PlanItem } from '../types';
-import { colors, kindColor, radius, spacing } from '../constants/theme';
+import { colors, radius, spacing } from '../constants/theme';
+import { activityOf } from '../domain/activities';
 
 type Props = {
   item: PlanItem;
@@ -13,7 +14,7 @@ type Props = {
 };
 
 export function PlanRow({ item, onToggle, onPress, action, onDelete }: Props) {
-  const accent = kindColor[item.kind] ?? colors.textDim;
+  const accent = activityOf(item.kind).plan.color;
 
   return (
     <View style={styles.row}>

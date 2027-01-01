@@ -26,6 +26,7 @@ app/(tabs)/tomorrow.tsx  翌日の予定、プリセット適用、確定で通�
 app/(tabs)/logs.tsx      体重・体脂肪、食事記録
 app/workout/[date].tsx   種目別の筋トレ記録（前回値を初期表示、±ボタン）
 src/db/                  スキーマ、マイグレーション、シード
+src/domain/              Domain と Activity の宣言（下の「設計の考え方」）
 src/lib/plans.ts         テンプレート→日次プラン生成、プリセット適用
 src/lib/notifications.ts 通知のスケジュールと取り消し
 src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/出張/休息日/休日）
@@ -61,6 +62,45 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
 - 食事は食品DBを持たず、`my_foods` にタップ登録する方式。利用者の食事が10品程度で固定されているため
 - 重量の刻みは種目ごと（ジムのマシンは5kg刻み、ダンベルは1〜2.5kg）
 
+## 設計の考え方（Domain / Activity / 4つの部品）
+
+2027-01-01 に利用者と合意した語彙。**新しい機能はこの語彙で考え、この形で足す。**
+
+```
+Domain（領域）      fitness / lifelog / routine   ← 滅多に増えない
+ └ Activity（活動）  筋トレ、ケーゲル、体重、食事… ← 増えてよい
+     ├ Plan      予定への出方  … 予定に並ぶか / 色 / 導線の文言
+     ├ Recorder  記録の入れ方  … check / tally / sets / measure / entries
+     ├ Guide     やり方の提示  … form / tempo / none
+     └ Trend     推移の見せ方  … streak / line / volume / none
+```
+
+- 宣言は `src/domain/activities.ts` の1か所。画面は `activityOf(kind)` で宣言を読み、
+  **`kind === 'gym'` のような分岐を画面に書かない**
+- `ItemKind` を足したら宣言が必要。漏れると `satisfies` で型チェックが落ちる
+- 予定に並ぶ活動のキーは `plan_items.kind` に保存されるので、既存のキーは変えない
+
+| Domain | 表示名 | 入るもの |
+| --- | --- | --- |
+| `fitness` | フィットネス | からだを動かすもの（筋トレ、フィットボクシング、ケーゲル、ストレッチ。将来ランニング、ゴルフ） |
+| `lifelog` | ライフログ | からだを測るもの（体重、体脂肪、食事） |
+| `routine` | 生活 | 所作（カーテン、水、着替え、翌日の予定決め） |
+
+決めたこと:
+
+- **フォームが要る運動（筋トレ）と要らない運動（ランニング、ゴルフ）は同じ `fitness`**。
+  違いは Guide（form / none）と Recorder（sets / measure）の値で表す。Domain を分けると、
+  新しい運動をどちらに入れるか毎回迷うため
+- **ケーゲルの Guide は `tempo`**。動きが外から見えないので、図ではなく締める/緩めるのテンポで誘導する
+- **仕事（work）は保留**。タスク管理は別の場所で一本化しているので、ここに持ち込むと二重管理になる。
+  入れるなら「始業・終業時刻」「集中できた時間」のような**測るもの**で、その場合は `lifelog` に
+  `measure` の活動として足せば済む可能性が高い。何を測りたいか決まるまで Domain は立てない
+- 保存先のテーブルは今のまま（`workout_logs` / `body_logs` / `meal_logs`）。汎用テーブルへの統合は、
+  `measure` の種類が3つ目まで増えたら検討する
+
+現状、画面が実装しているのは Recorder の `check` と `sets` だけ。`tally`、Guide、Trend の `line`・`volume`
+は宣言のみ。未実装の Recorder は完了チェックとして振る舞う。
+
 ## 利用者の環境（ウォッチ）
 
 **HUAWEI WATCH GT Cyber**（2022年モデル、軽量OS）を常用している。設計上の前提になる。
@@ -78,13 +118,25 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
 
 ## 未実装
 
-1. 予定項目の**追加UI**（「明日」画面は削除とプリセット適用のみ）
-2. 予定項目の時刻変更UI
-3. 推移グラフ（Phase 2）
-4. Claude API による週次レビュー生成（Phase 3）
-5. Health Connect 連携（Phase 4）
+1. **予定の自由な組み換え**。テンプレートがベースで、その日だけ自由に変えられるようにする
+   （項目の追加・時刻変更・並べ替え）。DB 側の `addItem` / `updateItemTime` は `src/lib/plans.ts` に
+   既にあり、UI が無いだけ。出張先でジムが使える日に1項目足す操作ができない
+2. **Trend `line`**：体重・体脂肪のグラフ（旧 Phase 2）。`movingAverage()` は `src/lib/date.ts` にあるが未使用。
+   **`react-native-svg` が要る＝新しいネイティブ依存なので APK の焼き直しが必要**
+3. **Guide `form`**：筋トレのフォーム図。**Guide `tempo`**：ケーゲル・ストレッチのテンポ誘導。
+   **React Native 標準の `Animated` なら追加依存なし**。テンポ誘導や、静止画2枚の交互表示程度のループはこれで足りる。
+   `react-native-reanimated` は node_modules にあるが、expo-router の任意 peer 依存として入っただけで
+   package.json には無く、版も Expo 推奨（4.7.1）と違う（4.8.1）。ネイティブにリンクされる保証が無いので、
+   使うなら package.json に入れる＝新しいネイティブ依存として扱う（APK の焼き直しが必要）。
+   Lottie（`lottie-react-native`）や振動（`expo-haptics`）も同じく新しいネイティブ依存。
+   フォーム図の素材の出どころ（自作か購入か）は未決定
+4. 筋トレ記録への入口。今は「今日」のジム行からしか開けないので、ジムの予定が無い日（火・木・日）は
+   過去の記録も見られず、予定外の記録もできない
+5. Recorder `tally`（ケーゲルのセット数）
+6. Claude API による週次レビュー生成（Phase 3）
+7. Health Connect 連携（Phase 4）
 
-優先度は 1 が最も高い。出張先でジムが使える日に1項目足す操作ができない。
+優先度は 1 が最も高い。
 
 ## ビルド
 
