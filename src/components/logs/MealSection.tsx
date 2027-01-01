@@ -55,6 +55,15 @@ export function MealSection({ date }: { date: string }) {
         </Text>
       </View>
 
+      <Pressable
+        onPress={() => router.push('/meal/foods')}
+        style={styles.foodsLink}
+        accessibilityRole="button"
+      >
+        <Text style={styles.foodsLinkText}>よく食べるものの一覧・編集</Text>
+        <Text style={styles.arrow}>›</Text>
+      </Pressable>
+
       {MEAL_SLOTS.map((s) => {
         const list = meals.filter((m) => m.slot === s.id);
         const t = totalOf(list);
@@ -98,4 +107,15 @@ const styles = StyleSheet.create({
   slotKcal: { color: colors.textDim, fontSize: 13 },
   arrow: { color: colors.textDim, fontSize: 18 },
   item: { color: colors.textDim, fontSize: 13 },
+  foodsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  foodsLinkText: { flex: 1, color: colors.text, fontSize: 14 },
 });
