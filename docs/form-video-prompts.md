@@ -1,6 +1,6 @@
 # フォーム動画の生成プロンプト（Gemini 用・そのまま貼る版）
 
-見た目は**マネキン風**（顔・髪・服なし、つや消しの明るい灰色）。2027-01-01 利用者の判断。
+見た目は**マネキン風**（顔・髪なし、つや消しの明るい灰色、紺の短パンのみ着用）。2027-01-01 利用者の判断。
 
 Guide `form`（筋トレのフォーム表示）に使う人物動画を、Gemini で作るための指示書。2027-01-01 作成。
 
@@ -30,7 +30,7 @@ Guide `form`（筋トレのフォーム表示）に使う人物動画を、Gemin
 ## 0. 基準の1枚
 
 ```
-Photorealistic full-body photo, front view, of a smooth, featureless mannequin with realistic athletic human proportions and subtle muscle definition. Matte light-gray surface, no face, no hair, no clothing, no visible joints or seams. The hands have five fingers. Standing upright, feet hip-width apart, arms relaxed at the sides, holding one black dumbbell with a chrome handle in each hand, palms facing the body, elbows slightly bent. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal.
+Photorealistic full-body photo, front view, of a smooth, featureless mannequin with realistic athletic human proportions and subtle muscle definition. Matte light-gray surface, no face, no hair, no visible joints or seams. It wears only plain navy-blue athletic shorts with no logos. The hands have five fingers. Standing upright, feet hip-width apart, arms relaxed at the sides, holding one black dumbbell with a chrome handle in each hand, palms facing the body, elbows slightly bent. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal.
 ```
 
 ## 1. サイドレイズ（正面から）
