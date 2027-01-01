@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { MIGRATIONS, SCHEMA_VERSION } from './schema';
+import { ensureDayTemplates } from '../lib/dayTemplates';
 import { ensureTemplates } from '../lib/templates';
 import { seedIfEmpty } from './seed';
 
@@ -29,4 +30,5 @@ export async function migrateDb(db: SQLiteDatabase): Promise<void> {
   }
   await seedIfEmpty(db);
   await ensureTemplates(db);
+  await ensureDayTemplates(db);
 }
