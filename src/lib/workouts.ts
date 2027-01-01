@@ -125,3 +125,22 @@ export function estimate1RM(weight: number, reps: number): number {
   if (reps <= 1) return weight;
   return Math.round(weight * (1 + reps / 30));
 }
+
+/** その日、その分割の種目のうち何種目を記録したか。今日の画面の「1 / 7 種目」に使う */
+export async function dayProgress(
+  db: SQLiteDatabase,
+  date: string,
+  day: WorkoutDay
+): Promise<{ done: number; total: number }> {
+  const total = await db.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM exercises WHERE workout_day = ? AND archived = 0',
+    [day]
+  );
+  const done = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(DISTINCT l.exercise_id) AS n FROM workout_logs l
+     JOIN exercises e ON e.id = l.exercise_id
+     WHERE l.date = ? AND e.workout_day = ? AND e.archived = 0`,
+    [date, day]
+  );
+  return { done: done?.n ?? 0, total: total?.n ?? 0 };
+}
