@@ -41,6 +41,34 @@ export async function getFoods(db: SQLiteDatabase, limit = 24): Promise<Food[]> 
   );
 }
 
+/**
+ * よく食べるものを、その区分（朝食など）でよく記録した順に並べる。同じ回数なら全体でよく使う順。
+ * 画面案 v2：「朝食によく食べるもの」
+ */
+export async function getFoodsForSlot(db: SQLiteDatabase, slot: MealSlot, limit = 8): Promise<Food[]> {
+  return db.getAllAsync<Food>(
+    `SELECT f.id, f.name, f.kcal, f.protein, f.fat FROM my_foods f
+     ORDER BY (SELECT COUNT(*) FROM meal_logs m WHERE m.name = f.name AND m.slot = ?) DESC,
+              f.use_count DESC, f.id
+     LIMIT ?`,
+    [slot, limit]
+  );
+}
+
+/** その日の食事の予定の項目（区分 → 項目の id）。記録したら予定を完了にするのに使う */
+export async function mealItemIds(
+  db: SQLiteDatabase,
+  date: string
+): Promise<Partial<Record<MealSlot, number>>> {
+  const rows = await db.getAllAsync<{ id: number; meal_slot: MealSlot }>(
+    "SELECT id, meal_slot FROM plan_items WHERE date = ? AND kind = 'meal' AND meal_slot IS NOT NULL ORDER BY position",
+    [date]
+  );
+  const map: Partial<Record<MealSlot, number>> = {};
+  for (const r of rows) map[r.meal_slot] ??= r.id;
+  return map;
+}
+
 export async function addMeal(
   db: SQLiteDatabase,
   date: string,

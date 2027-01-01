@@ -16,18 +16,9 @@ export function MealSection({ date }: { date: string }) {
   const db = useSQLiteContext();
   const router = useRouter();
   const [meals, setMeals] = useState<MealEntry[]>([]);
-  // 区分ごとの今日の予定の項目。記録画面に渡して、記録したら予定も完了にする
-  const [itemIds, setItemIds] = useState<Partial<Record<MealSlot, number>>>({});
 
   const load = useCallback(async () => {
     setMeals(await getMeals(db, date));
-    const rows = await db.getAllAsync<{ id: number; meal_slot: MealSlot }>(
-      "SELECT id, meal_slot FROM plan_items WHERE date = ? AND kind = 'meal' AND meal_slot IS NOT NULL ORDER BY position",
-      [date]
-    );
-    const map: Partial<Record<MealSlot, number>> = {};
-    for (const r of rows) map[r.meal_slot] ??= r.id;
-    setItemIds(map);
   }, [db, date]);
 
   useFocusEffect(
@@ -40,11 +31,7 @@ export function MealSection({ date }: { date: string }) {
   }, [load]);
 
   const open = (slot: MealSlot) => {
-    const itemId = itemIds[slot];
-    router.push({
-      pathname: '/meal/[date]',
-      params: itemId != null ? { date, slot, itemId: String(itemId) } : { date, slot },
-    });
+    router.push({ pathname: '/meal/[date]', params: { date, slot } });
   };
 
   const total = totalOf(meals);
