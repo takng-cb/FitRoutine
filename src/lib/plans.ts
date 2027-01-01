@@ -143,12 +143,32 @@ export async function confirmPlan(db: SQLiteDatabase, date: string): Promise<voi
   await db.runAsync('UPDATE daily_plans SET confirmed = 1 WHERE date = ?', [date]);
 }
 
+export async function unconfirmPlan(db: SQLiteDatabase, date: string): Promise<void> {
+  await db.runAsync('UPDATE daily_plans SET confirmed = 0 WHERE date = ?', [date]);
+}
+
 export async function isConfirmed(db: SQLiteDatabase, date: string): Promise<boolean> {
   const row = await db.getFirstAsync<{ confirmed: number }>(
     'SELECT confirmed FROM daily_plans WHERE date = ?',
     [date]
   );
   return row?.confirmed === 1;
+}
+
+/** day で終わる連続日数。day を完了していなければ 0（currentStreak と違い、前日から数え直さない） */
+export async function streakEndingAt(db: SQLiteDatabase, day: string): Promise<number> {
+  const rows = await db.getAllAsync<{ date: string }>(
+    `SELECT DISTINCT date FROM plan_items WHERE done = 1 AND date <= ? ORDER BY date DESC`,
+    [day]
+  );
+  const set = new Set(rows.map((r) => r.date));
+  let streak = 0;
+  let d = day;
+  while (set.has(d)) {
+    streak++;
+    d = addDays(d, -1);
+  }
+  return streak;
 }
 
 /** 連続日数。予定を1つでも完了した日を「やった日」とする */

@@ -7,16 +7,17 @@ import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { activityOf } from '../../src/domain/activities';
-import { formatDateJa } from '../../src/lib/date';
+import { addDays, formatDateJa } from '../../src/lib/date';
 import { useDateKey } from '../../src/lib/useDateKey';
 import { cancelItem, rescheduleDay } from '../../src/lib/notifications';
-import { refreshAfterEdit } from '../../src/lib/planEdits';
+import { afterEdit, chainMessage, confirmAndSchedule, refreshMessages } from '../../src/lib/planEdits';
 import {
   addItem,
   currentStreak,
   deleteItem,
   ensurePlan,
   getPlanItems,
+  isConfirmed,
   toggleDone,
   updateItemTime,
 } from '../../src/lib/plans';
@@ -31,11 +32,13 @@ export default function TodayScreen() {
   const [streak, setStreak] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
 
   const load = useCallback(async () => {
     const list = await ensurePlan(db, date);
     setItems(list);
     setStreak(await currentStreak(db, date));
+    setConfirmed(await isConfirmed(db, date));
   }, [db, date]);
 
   useEffect(() => {
@@ -55,11 +58,15 @@ export default function TodayScreen() {
     const list = await getPlanItems(db, date);
     setItems(list);
     setStreak(await currentStreak(db, date));
-    if (!next) await rescheduleDay(date, list);
+    // 完了を取り消したら、その項目の通知を戻す（確定済みの日だけ。未確定の日は通知を持たない）
+    if (!next && confirmed) await rescheduleDay(date, list, await chainMessage(db, date));
+    // 今日の完了が変わると「明日で連続何日目か」が変わるので、明日の通知の2行目を更新
+    await refreshMessages(db, addDays(date, 1));
   };
 
-  const afterEdit = async () => {
-    setItems(await refreshAfterEdit(db, date));
+  const edited = async () => {
+    setItems(await afterEdit(db, date));
+    setConfirmed(false);
     setStreak(await currentStreak(db, date));
   };
 
@@ -67,7 +74,7 @@ export default function TodayScreen() {
     const t = await pickTime(item.time);
     if (t === undefined) return;
     await updateItemTime(db, item.id, t);
-    await afterEdit();
+    await edited();
   };
 
   const onLongPress = (item: PlanItem) => {
@@ -78,7 +85,7 @@ export default function TodayScreen() {
         style: 'destructive',
         onPress: async () => {
           await deleteItem(db, item.id);
-          await afterEdit();
+          await edited();
         },
       },
     ]);
@@ -87,7 +94,13 @@ export default function TodayScreen() {
   const onAdd = async (tpl: TemplateItem) => {
     await addItem(db, date, tpl);
     setAdding(false);
-    await afterEdit();
+    await edited();
+  };
+
+  const onConfirm = async () => {
+    const count = await confirmAndSchedule(db, date, items);
+    setConfirmed(true);
+    Alert.alert('通知をセットしました', `${count}件`);
   };
 
   const doneCount = items.filter((i) => i.done).length;
@@ -117,6 +130,12 @@ export default function TodayScreen() {
           {streak > 0 && <Text style={[styles.badge, styles.streak]}>連続 {streak}日</Text>}
         </View>
       </View>
+
+      {!confirmed && items.some((i) => i.notify && i.time && !i.done) && (
+        <Pressable onPress={onConfirm} style={styles.confirmBar} accessibilityRole="button">
+          <Text style={styles.confirmBarText}>通知が未セットです。この内容で通知をセット</Text>
+        </Pressable>
+      )}
 
       {items.length === 0 && (
         <Text style={styles.empty}>今日の予定はありません。「明日」タブから組めます。</Text>
@@ -188,6 +207,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardAlt,
   },
   hintText: { color: colors.textDim, fontSize: 13, lineHeight: 19 },
+  confirmBar: {
+    backgroundColor: colors.accent,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    alignItems: 'center',
+  },
+  confirmBarText: { color: '#fff', fontSize: 13, fontWeight: '600' },
   add: {
     marginTop: spacing.sm,
     paddingVertical: spacing.md,

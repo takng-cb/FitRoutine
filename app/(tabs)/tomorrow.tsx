@@ -8,12 +8,10 @@ import { PRESETS } from '../../src/constants/schedule';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { formatDateJa } from '../../src/lib/date';
 import { useDateKey } from '../../src/lib/useDateKey';
-import { rescheduleDay } from '../../src/lib/notifications';
-import { clearAfterReplace, refreshAfterEdit } from '../../src/lib/planEdits';
+import { afterEdit, clearAfterReplace, confirmAndSchedule } from '../../src/lib/planEdits';
 import {
   addItem,
   applyPreset,
-  confirmPlan,
   deleteItem,
   ensurePlan,
   updateItemTime,
@@ -55,28 +53,30 @@ export default function TomorrowScreen() {
     setConfirmed(false);
   };
 
-  // 確定済みなら通知をその場で貼り直す。確定は外さない
+  // 編集したら未確定に戻し、通知は「確定」を押し直したときに貼り直す
   const onDelete = async (item: PlanItem) => {
     await deleteItem(db, item.id);
-    setItems(await refreshAfterEdit(db, date));
+    setItems(await afterEdit(db, date));
+    setConfirmed(false);
   };
 
   const onPressTime = async (item: PlanItem) => {
     const t = await pickTime(item.time);
     if (t === undefined) return;
     await updateItemTime(db, item.id, t);
-    setItems(await refreshAfterEdit(db, date));
+    setItems(await afterEdit(db, date));
+    setConfirmed(false);
   };
 
   const onAdd = async (tpl: TemplateItem) => {
     await addItem(db, date, tpl);
     setAdding(false);
-    setItems(await refreshAfterEdit(db, date));
+    setItems(await afterEdit(db, date));
+    setConfirmed(false);
   };
 
   const onConfirm = async () => {
-    const count = await rescheduleDay(date, items);
-    await confirmPlan(db, date);
+    const count = await confirmAndSchedule(db, date, items);
     setConfirmed(true);
     Alert.alert('確定しました', `通知を${count}件セットしました。`);
   };
