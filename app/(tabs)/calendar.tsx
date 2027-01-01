@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
+import { WeekSummary } from '../../src/components/WeekSummary';
 import { PRESETS } from '../../src/constants/schedule';
 import { colors, font, radius, spacing, tint } from '../../src/constants/theme';
 import {
@@ -279,6 +280,8 @@ export default function CalendarScreen() {
           </>
         )}
       </View>
+
+      <WeekSummary today={today} />
 
       <AddItemModal
         visible={adding}
