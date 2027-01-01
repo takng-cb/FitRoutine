@@ -1,8 +1,10 @@
+import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, font, radius, spacing } from '../src/constants/theme';
+import { exportData, importData, inspectBackup } from '../src/lib/backup';
 import {
   ACTIVITY,
   type Activity,
@@ -212,6 +214,63 @@ export default function SettingsScreen() {
           accessibilityRole="button"
         >
           <Text style={styles.primaryText}>リンクを保存</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.section}>データのバックアップ</Text>
+      <View style={styles.card}>
+        <Text style={styles.note}>
+          記録はこのスマホの中にしかありません。「書き出す」で全部の記録を文字にしてコピーするので、Google Keep や Drive
+          に貼り付けて残してください。機種変更や入れ直しのときは、その文字をコピーして「読み込む」
+        </Text>
+        <Pressable
+          onPress={async () => {
+            const { text, rows } = await exportData(db);
+            await Clipboard.setStringAsync(text);
+            const kb = Math.round(text.length / 1024);
+            Alert.alert(
+              '書き出してコピーしました',
+              `${rows}件・約${kb}KB。Google Keep や Drive に貼り付けて残してください。${
+                kb > 800 ? '\n大きいので、貼り付けたあと末尾まで入っているか確かめてください。' : ''
+              }`
+            );
+          }}
+          style={styles.primary}
+          accessibilityRole="button"
+        >
+          <Text style={styles.primaryText}>書き出してコピー</Text>
+        </Pressable>
+        <Pressable
+          onPress={async () => {
+            const res = inspectBackup(await Clipboard.getStringAsync());
+            if (!res.ok) {
+              Alert.alert('読み込めません', res.reason);
+              return;
+            }
+            Alert.alert(
+              '今のデータを置き換えますか',
+              `${res.data.exportedOn} に書き出した ${res.rows}件のデータで、今の記録を全部置き換えます。元に戻せません。`,
+              [
+                { text: 'やめる', style: 'cancel' },
+                {
+                  text: '置き換える',
+                  style: 'destructive',
+                  onPress: async () => {
+                    try {
+                      await importData(db, res.data);
+                      Alert.alert('読み込みました', '開発サーバーの画面で r を押すか、アプリを開き直してください。');
+                    } catch (e) {
+                      Alert.alert('読み込みに失敗しました', `今のデータはそのままです。\n${String(e)}`);
+                    }
+                  },
+                },
+              ]
+            );
+          }}
+          style={styles.secondaryBtn}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.secondaryBtnText, { color: colors.text }]}>コピーした文字から読み込む</Text>
         </Pressable>
       </View>
     </ScrollView>
