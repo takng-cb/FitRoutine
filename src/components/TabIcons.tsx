@@ -23,6 +23,15 @@ export function TomorrowIcon({ color, size = 24 }: Props) {
   );
 }
 
+export function CalendarIcon({ color, size = 24 }: Props) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 22 22">
+      <Rect x={3} y={4} width={16} height={15} rx={3} fill="none" stroke={color} strokeWidth={1.8} />
+      <Path d="M7 11h2M11 11h2M15 11h0.5M7 15h2M11 15h2" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function LogsIcon({ color, size = 24 }: Props) {
   return (
     <Svg width={size} height={size} viewBox="0 0 22 22">
