@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { LogsIcon, TodayIcon, TomorrowIcon } from '../../src/components/TabIcons';
+import { CalendarIcon, LogsIcon, TodayIcon, TomorrowIcon } from '../../src/components/TabIcons';
 import { colors } from '../../src/constants/theme';
 
 export default function TabsLayout() {
@@ -30,6 +30,15 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="tomorrow"
         options={{ title: '明日', tabBarIcon: ({ color }) => <TomorrowIcon color={color} /> }}
+      />
+      <Tabs.Screen
+        name="calendar"
+        options={{
+          title: 'カレンダー',
+          // 画面の中に大きな見出しと月の切り替えを持つ
+          headerShown: false,
+          tabBarIcon: ({ color }) => <CalendarIcon color={color} />,
+        }}
       />
       <Tabs.Screen
         name="logs"
