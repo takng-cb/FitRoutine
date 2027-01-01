@@ -12,6 +12,8 @@ export function recordRouteOf(item: PlanItem, date: string): Href | undefined {
   const activity = activityOf(item.kind);
   // やり方の提示を持つ活動は、その画面から始めて、終わったら記録する（ストレッチのタイマー）
   if (activity.guide.kind === 'timer') return { pathname: '/stretch/[id]', params: { id: String(item.id) } };
+  // テンポ誘導（ケーゲル）
+  if (activity.guide.kind === 'tempo') return { pathname: '/kegel/[id]', params: { id: String(item.id) } };
   switch (activity.recorder.kind) {
     case 'sets':
       // どのテンプレートをやるかは画面が決める（その日の記録、無ければ回す順番の次）

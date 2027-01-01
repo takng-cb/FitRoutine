@@ -44,6 +44,7 @@ export default function RootLayout() {
             <Stack.Screen name="record/[id]" options={{ title: '記録' }} />
             <Stack.Screen name="settings" options={{ title: '設定' }} />
             <Stack.Screen name="stretch/[id]" options={{ title: 'ストレッチ' }} />
+            <Stack.Screen name="kegel/[id]" options={{ title: 'ケーゲル' }} />
           </Stack>
         </SQLiteProvider>
       </Suspense>
