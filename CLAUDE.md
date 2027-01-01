@@ -28,6 +28,8 @@ app/workout/[date].tsx   種目別の筋トレ記録（前回値を初期表示�
 src/db/                  スキーマ、マイグレーション、シード
 src/domain/              Domain と Activity の宣言（下の「設計の考え方」）、フォーム動画の対応表（formGuides.ts）
 src/components/FormVideo.tsx フォーム動画の無音ループ再生
+src/components/TrendLine.tsx Trend line（日ごとの点＋7日移動平均の線）
+src/lib/bodyLogs.ts      体重・体脂肪の日別の値
 assets/form/             フォーム動画（1回分・無音）
 docs/form-video-prompts.md フォーム動画の生成プロンプトと加工手順
 src/lib/plans.ts         テンプレート→日次プラン生成、プリセット適用、項目の追加・削除・時刻変更
@@ -151,8 +153,10 @@ Phase 3＝週次レビュー／Phase 4＝Health Connect。グラフは以前 Pha
 1. ~~予定の自由な組み換え~~ → **実装済み・実機未確認**。今日・明日の両方で、項目の追加（「＋ 予定を追加」）と
    時刻の変更（時刻を押す）ができる。削除は、明日は ✕、今日は行の長押し。並べ替えは時刻順に自動で並ぶので
    専用の UI は作っていない（時刻が無い項目だけは追加順）
-2. **Trend `line`**：体重・体脂肪のグラフ（旧 Phase 2）。`movingAverage()` は `src/lib/date.ts` にあるが未使用。
-   `react-native-svg` は PR #1 で追加済み（最初の APK に含める）
+2. ~~Trend `line`~~ → **実装済み・実機未確認**。記録タブの「推移」で、体重／体脂肪 × 1か月／3か月／全期間を切り替える。
+   点＝その日の記録、線＝7日移動平均（記録の無い日が7日続くと線が途切れる）。表示する項目と単位は宣言の
+   `trend: line` から読む。あわせて、体重欄の下の「7日移動平均」を**直近7件**から**直近7日間**の平均に直した
+   （以前は seed の2か月前の値がそのまま出ていた）
 3. **Guide `form`**：筋トレのフォーム図。**Guide `tempo`**：ケーゲル・ストレッチのテンポ誘導。
    React Native 標準の `Animated` と、`react-native-reanimated`（PR #1 で 4.7.1 に固定して明示）が使える。
    どちらも追加のネイティブ依存なし。振動（`expo-haptics`）や Lottie を使う場合は新しいネイティブ依存になる。

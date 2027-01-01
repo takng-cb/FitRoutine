@@ -1,10 +1,28 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TrendLine } from '../../src/components/TrendLine';
 import { colors, radius, spacing } from '../../src/constants/theme';
-import { today } from '../../src/lib/date';
+import { LOG_ACTIVITIES } from '../../src/domain/activities';
+import { type BodyField, type DailySeries, firstBodyLogDate, getDailySeries } from '../../src/lib/bodyLogs';
+import { addDays, today } from '../../src/lib/date';
 import { NUTRITION_TARGET } from '../../src/types';
+
+/** 推移を出す項目。宣言で trend が line の活動と、その保存先の列 */
+const METRICS: { label: string; unit: string; field: BodyField }[] = [
+  { activity: LOG_ACTIVITIES.weight, field: 'weight' as const },
+  { activity: LOG_ACTIVITIES.bodyFat, field: 'body_fat' as const },
+]
+  .filter((m) => m.activity.trend.kind === 'line')
+  .map((m) => ({ label: m.activity.label, unit: m.activity.recorder.unit ?? '', field: m.field }));
+
+const PERIODS = [
+  { id: '30', label: '1か月', days: 30 },
+  { id: '90', label: '3か月', days: 90 },
+  { id: 'all', label: '全期間', days: null },
+] as const;
+type PeriodId = (typeof PERIODS)[number]['id'];
 
 type FoodRow = { id: number; name: string; kcal: number; protein: number; fat: number };
 type MealRow = { id: number; name: string; kcal: number; protein: number; fat: number };
@@ -16,6 +34,9 @@ export default function LogsScreen() {
   const [weight, setWeight] = useState('');
   const [bodyFat, setBodyFat] = useState('');
   const [avg7, setAvg7] = useState<number | null>(null);
+  const [metric, setMetric] = useState<BodyField>('weight');
+  const [period, setPeriod] = useState<PeriodId>('30');
+  const [series, setSeries] = useState<DailySeries | null>(null);
 
   const [foods, setFoods] = useState<FoodRow[]>([]);
   const [meals, setMeals] = useState<MealRow[]>([]);
@@ -28,13 +49,10 @@ export default function LogsScreen() {
     setWeight(body?.weight != null ? String(body.weight) : '');
     setBodyFat(body?.body_fat != null ? String(body.body_fat) : '');
 
-    const avg = await db.getFirstAsync<{ a: number | null }>(
-      `SELECT AVG(weight) AS a FROM (
-         SELECT weight FROM body_logs WHERE weight IS NOT NULL AND date <= ?
-         ORDER BY date DESC LIMIT 7)`,
-      [date]
-    );
-    setAvg7(avg?.a ?? null);
+    // 7日移動平均＝直近7日間（今日を含む）の記録の平均。以前は「直近7件」で、日付が離れていても平均していた
+    const week = await getDailySeries(db, 'weight', addDays(date, -6), date);
+    const vals = week.values.filter((v): v is number => v != null);
+    setAvg7(vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : null);
 
     setFoods(
       await db.getAllAsync<FoodRow>(
@@ -49,11 +67,23 @@ export default function LogsScreen() {
     );
   }, [db, date]);
 
+  const loadTrend = useCallback(async () => {
+    const days = PERIODS.find((p) => p.id === period)!.days;
+    const from =
+      days === null ? ((await firstBodyLogDate(db, metric)) ?? date) : addDays(date, -(days - 1));
+    setSeries(await getDailySeries(db, metric, from, date));
+  }, [db, date, metric, period]);
+
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+      loadTrend();
+    }, [load, loadTrend])
   );
+
+  useEffect(() => {
+    loadTrend();
+  }, [loadTrend]);
 
   const saveBody = async () => {
     const w = weight ? Number(weight) : null;
@@ -64,6 +94,7 @@ export default function LogsScreen() {
       [date, w, f]
     );
     await load();
+    await loadTrend();
   };
 
   const addFood = async (f: FoodRow) => {
@@ -116,6 +147,43 @@ export default function LogsScreen() {
         {avg7 != null && (
           <Text style={styles.note}>7日移動平均 {avg7.toFixed(2)} kg</Text>
         )}
+      </View>
+
+      <Text style={styles.section}>推移</Text>
+      <View style={styles.card}>
+        <View style={styles.segRow}>
+          {METRICS.map((m) => (
+            <Pressable
+              key={m.field}
+              onPress={() => setMetric(m.field)}
+              style={[styles.seg, metric === m.field && styles.segOn]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: metric === m.field }}
+            >
+              <Text style={[styles.segText, metric === m.field && styles.segTextOn]}>{m.label}</Text>
+            </Pressable>
+          ))}
+          <View style={{ flex: 1 }} />
+          {PERIODS.map((p) => (
+            <Pressable
+              key={p.id}
+              onPress={() => setPeriod(p.id)}
+              style={[styles.seg, period === p.id && styles.segOn]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: period === p.id }}
+            >
+              <Text style={[styles.segText, period === p.id && styles.segTextOn]}>{p.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {series && (
+          <TrendLine
+            dates={series.dates}
+            values={series.values}
+            unit={METRICS.find((m) => m.field === metric)?.unit ?? ''}
+          />
+        )}
+        <Text style={styles.note}>点＝その日の記録　線＝7日移動平均</Text>
       </View>
 
       <Text style={styles.section}>今日の食事</Text>
@@ -178,6 +246,18 @@ const styles = StyleSheet.create({
   },
   note: { color: colors.textDim, fontSize: 12, marginTop: spacing.md, lineHeight: 18 },
   total: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  segRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
+  seg: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.cardAlt,
+    minHeight: 32,
+    justifyContent: 'center',
+  },
+  segOn: { backgroundColor: colors.accent },
+  segText: { color: colors.textDim, fontSize: 12 },
+  segTextOn: { color: '#fff', fontWeight: '600' },
   mealRow: {
     flexDirection: 'row',
     alignItems: 'center',
