@@ -13,10 +13,7 @@ export function recordRouteOf(item: PlanItem, date: string): Href | undefined {
     case 'sets':
       return { pathname: '/workout/[date]', params: { date, day: item.workoutDay ?? 'push' } };
     case 'entries':
-      return {
-        pathname: '/meal/[date]',
-        params: { date, slot: item.mealSlot ?? 'snack', itemId: String(item.id) },
-      };
+      return { pathname: '/meal/[date]', params: { date, slot: item.mealSlot ?? 'snack' } };
     default:
       return undefined;
   }
