@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing } from '../../constants/theme';
 import { MEAL_SLOTS, type MealEntry, getMeals, totalOf } from '../../lib/meals';
+import { exerciseBurn } from '../../lib/burn';
 import { useNutritionTarget } from '../../lib/settings';
 import type { MealSlot } from '../../types';
 import { logStyles } from './styles';
@@ -18,9 +19,11 @@ export function MealSection({ date }: { date: string }) {
   const router = useRouter();
   const [meals, setMeals] = useState<MealEntry[]>([]);
   const target = useNutritionTarget();
+  const [burn, setBurn] = useState(0);
 
   const load = useCallback(async () => {
     setMeals(await getMeals(db, date));
+    setBurn((await exerciseBurn(db, date)).total);
   }, [db, date]);
 
   useFocusEffect(
@@ -37,7 +40,8 @@ export function MealSection({ date }: { date: string }) {
   };
 
   const total = totalOf(meals);
-  const kcalLeft = target.kcalMax - total.kcal;
+  // 運動で使った分を、食べてよい量に足す
+  const kcalLeft = target.kcalMax + burn - total.kcal;
   const proteinLeft = target.proteinMin - total.protein;
 
   return (
@@ -50,6 +54,7 @@ export function MealSection({ date }: { date: string }) {
           {'　'}P {Math.round(total.protein)}g（{proteinLeft > 0 ? `あと ${Math.round(proteinLeft)}g` : '目標到達'}）
           {'　'}F {Math.round(total.fat)}g{'　'}C {Math.round(total.carbs)}g
         </Text>
+        {burn > 0 && <Text style={styles.left}>運動 +{burn} kcal（目安）を食べてよい量に足しています</Text>}
         <Text style={logStyles.note}>
           目標 {target.kcalMin}〜{target.kcalMax} kcal ／ P {target.proteinMin}〜
           {target.proteinMax}g ／ F {target.fatMin}〜{target.fatMax}g ／ C{' '}

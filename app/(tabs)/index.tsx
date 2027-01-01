@@ -10,6 +10,7 @@ import { GearIcon } from '../../src/components/TabIcons';
 import { colors, font, radius, spacing, tint } from '../../src/constants/theme';
 import { recordRouteOf } from '../../src/domain/records';
 import { deleteLogForItem, logSummary, logsOfDate } from '../../src/lib/activityLogs';
+import { exerciseBurn } from '../../src/lib/burn';
 import { getMeals, totalOf } from '../../src/lib/meals';
 import { activityOf } from '../../src/domain/activities';
 import { templateForDate, templateProgress } from '../../src/lib/templates';
@@ -69,12 +70,15 @@ export default function TodayScreen() {
   // 行の右に出す今の状態（食事は区分ごとの kcal、筋トレは何種目記録したか）と、今日の食事の合計
   const [metaById, setMetaById] = useState<Record<number, string>>({});
   const [dayKcal, setDayKcal] = useState(0);
+  // 運動で使った分（目安）。食べてよい量に足す
+  const [burn, setBurn] = useState(0);
 
   /** 行の右の状態と、上の「今日の食事」を読み直す。記録画面から戻ったときにも呼ぶ */
   const refreshMeta = useCallback(
     async (list: PlanItem[]) => {
       const meals = await getMeals(db, date);
       setDayKcal(totalOf(meals).kcal);
+      setBurn((await exerciseBurn(db, date)).total);
       const logs = await logsOfDate(db, date);
       const next: Record<number, string> = {};
       for (const item of list) {
@@ -253,18 +257,19 @@ export default function TodayScreen() {
         >
           <Text style={styles.tileLabel}>今日の食事</Text>
           <Text style={[styles.tileBig, { color: colors.meal }]}>
-            {dayKcal <= target.kcalMax
-              ? `あと ${Math.round(target.kcalMax - dayKcal).toLocaleString()}`
-              : `${Math.round(dayKcal - target.kcalMax).toLocaleString()} 超え`}
+            {dayKcal <= target.kcalMax + burn
+              ? `あと ${Math.round(target.kcalMax + burn - dayKcal).toLocaleString()}`
+              : `${Math.round(dayKcal - target.kcalMax - burn).toLocaleString()} 超え`}
           </Text>
           <View style={styles.meter}>
             <View
               style={[
                 styles.meterFill,
-                { width: `${Math.min(100, (dayKcal / target.kcalMax) * 100)}%` },
+                { width: `${Math.min(100, (dayKcal / (target.kcalMax + burn)) * 100)}%` },
               ]}
             />
           </View>
+          {burn > 0 && <Text style={styles.tileSub}>運動 +{burn.toLocaleString()} 込み</Text>}
         </Pressable>
       </View>
 
