@@ -3,11 +3,13 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
-import { colors, radius, spacing } from '../../src/constants/theme';
-import { activityOf } from '../../src/domain/activities';
+import { colors, font, radius, spacing, tint } from '../../src/constants/theme';
 import { recordRouteOf } from '../../src/domain/records';
+import { getMeals, totalOf } from '../../src/lib/meals';
+import { dayProgress } from '../../src/lib/workouts';
 import { addDays, formatDateJa } from '../../src/lib/date';
 import { useDateKey } from '../../src/lib/useDateKey';
 import { cancelItem, rescheduleDay } from '../../src/lib/notifications';
@@ -35,7 +37,15 @@ import {
   updateItemTime,
 } from '../../src/lib/plans';
 import { pickTime } from '../../src/lib/timePicker';
-import type { PlanItem, TemplateItem } from '../../src/types';
+import { NUTRITION_TARGET, type PlanItem, type TemplateItem } from '../../src/types';
+
+/** 予定を時刻で朝・昼・夜に分ける（画面案 v2）。時刻の無い項目は最後の「時間未定」 */
+const SECTIONS: { label: string; test: (t: string | null) => boolean }[] = [
+  { label: '朝', test: (t) => t !== null && t < '11:00' },
+  { label: '昼', test: (t) => t !== null && t >= '11:00' && t < '17:00' },
+  { label: '夜', test: (t) => t !== null && t >= '17:00' },
+  { label: '時間未定', test: (t) => t === null },
+];
 
 export default function TodayScreen() {
   const db = useSQLiteContext();
@@ -50,6 +60,30 @@ export default function TodayScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const insets = useSafeAreaInsets();
+  // 行の右に出す今の状態（食事は区分ごとの kcal、筋トレは何種目記録したか）と、今日の食事の合計
+  const [metaById, setMetaById] = useState<Record<number, string>>({});
+  const [dayKcal, setDayKcal] = useState(0);
+
+  /** 行の右の状態と、上の「今日の食事」を読み直す。記録画面から戻ったときにも呼ぶ */
+  const refreshMeta = useCallback(
+    async (list: PlanItem[]) => {
+      const meals = await getMeals(db, date);
+      setDayKcal(totalOf(meals).kcal);
+      const next: Record<number, string> = {};
+      for (const item of list) {
+        if (item.mealSlot) {
+          const mine = meals.filter((m) => m.slot === item.mealSlot);
+          next[item.id] = mine.length > 0 ? `${Math.round(totalOf(mine).kcal)} kcal` : 'まだ';
+        } else if (item.workoutDay) {
+          const p = await dayProgress(db, date, item.workoutDay);
+          next[item.id] = `${p.done} / ${p.total} 種目`;
+        }
+      }
+      setMetaById(next);
+    },
+    [db, date]
+  );
 
   /**
    * 習慣化カウントダウンと昨日の自己判定を読み直す。
@@ -66,6 +100,7 @@ export default function TodayScreen() {
   const load = useCallback(async () => {
     const list = await ensurePlan(db, date);
     setItems(list);
+    await refreshMeta(list);
     await refreshHabit();
     setConfirmed(await isConfirmed(db, date));
     // 確定忘れの保険。明日の予定がまだ無ければ作ってから、今日と明日の分を用意する
@@ -73,7 +108,7 @@ export default function TodayScreen() {
     await ensurePlan(db, tomorrow);
     await ensureSafety(db, date);
     await ensureSafety(db, tomorrow);
-  }, [db, date, refreshHabit]);
+  }, [db, date, refreshHabit, refreshMeta]);
 
   useEffect(() => {
     load();
@@ -159,7 +194,7 @@ export default function TodayScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -172,18 +207,42 @@ export default function TodayScreen() {
         />
       }
     >
-      <View style={styles.header}>
-        <Text style={styles.date}>{formatDateJa(date)}</Text>
-        <View style={styles.badges}>
-          <Text style={styles.badge}>
-            {doneCount}/{items.length} 完了
-          </Text>
-          <Text style={[styles.badge, styles.countdown]}>
-            {cleared
-              ? `第${progress.stage - 1}段階クリア！`
-              : `習慣化まで あと${progress.remaining}回（第${progress.stage}段階）`}
+      <Text style={styles.date}>
+        {formatDateJa(date)}　{doneCount}/{items.length} 完了
+      </Text>
+      <Text style={styles.title} accessibilityRole="header">
+        今日
+      </Text>
+
+      <View style={styles.tiles}>
+        <View style={styles.tile}>
+          <Text style={styles.tileLabel}>習慣化まで</Text>
+          <Text style={styles.tileBig}>{cleared ? 'クリア！' : `あと ${progress.remaining} 回`}</Text>
+          <Text style={styles.tileSub}>
+            {cleared ? `次は第${progress.stage}段階` : `第${progress.stage}段階`}
           </Text>
         </View>
+        <Pressable
+          style={styles.tile}
+          onPress={() => router.push('/logs')}
+          accessibilityRole="button"
+          accessibilityLabel="今日の食事を記録タブで見る"
+        >
+          <Text style={styles.tileLabel}>今日の食事</Text>
+          <Text style={[styles.tileBig, { color: colors.meal }]}>
+            {dayKcal <= NUTRITION_TARGET.kcalMax
+              ? `あと ${Math.round(NUTRITION_TARGET.kcalMax - dayKcal).toLocaleString()}`
+              : `${Math.round(dayKcal - NUTRITION_TARGET.kcalMax).toLocaleString()} 超え`}
+          </Text>
+          <View style={styles.meter}>
+            <View
+              style={[
+                styles.meterFill,
+                { width: `${Math.min(100, (dayKcal / NUTRITION_TARGET.kcalMax) * 100)}%` },
+              ]}
+            />
+          </View>
+        </Pressable>
       </View>
 
       {askYesterday && (
@@ -251,20 +310,29 @@ export default function TodayScreen() {
         <Text style={styles.empty}>今日の予定はありません。「明日」タブから組めます。</Text>
       )}
 
-      {items.map((item) => {
-        // 記録画面を持つ活動（筋トレ、食事）は、行を押すとその記録画面が開く
-        const route = recordRouteOf(item, date);
+      {SECTIONS.map((sec) => {
+        const list = items.filter((i) => sec.test(i.time));
+        if (list.length === 0) return null;
         return (
-          <PlanRow
-            key={item.id}
-            item={item}
-            onToggle={() => onToggle(item)}
-            onPressTime={() => onPressTime(item)}
-            onLongPress={() => onLongPress(item)}
-            onToggleNotify={() => onToggleNotify(item)}
-            action={route ? activityOf(item.kind).plan.action : undefined}
-            onPress={route ? () => router.push(route) : undefined}
-          />
+          <View key={sec.label}>
+            <Text style={styles.section}>{sec.label}</Text>
+            {list.map((item) => {
+              // 記録画面を持つ活動（筋トレ、食事）は、行を押すとその記録画面が開く
+              const route = recordRouteOf(item, date);
+              return (
+                <PlanRow
+                  key={item.id}
+                  item={item}
+                  onToggle={() => onToggle(item)}
+                  onPressTime={() => onPressTime(item)}
+                  onLongPress={() => onLongPress(item)}
+                  onToggleNotify={() => onToggleNotify(item)}
+                  meta={metaById[item.id]}
+                  onPress={route ? () => router.push(route) : undefined}
+                />
+              );
+            })}
+          </View>
         );
       })}
 
@@ -288,19 +356,23 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
-  header: { marginBottom: spacing.lg },
-  date: { color: colors.text, fontSize: 22, fontWeight: '700' },
-  badges: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  badge: {
+  date: { color: colors.textDim, fontSize: font.small },
+  title: { color: colors.text, fontSize: font.title, fontWeight: '700', marginTop: 2, marginBottom: spacing.md },
+  tiles: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  tile: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md + 2 },
+  tileLabel: { color: colors.textDim, fontSize: font.tiny },
+  tileBig: { color: colors.text, fontSize: font.figure, fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] },
+  tileSub: { color: colors.textDim, fontSize: font.tiny, marginTop: 2 },
+  meter: { height: 6, backgroundColor: colors.border, borderRadius: 3, marginTop: spacing.sm, overflow: 'hidden' },
+  meterFill: { height: '100%', backgroundColor: colors.meal, borderRadius: 3 },
+  section: {
     color: colors.textDim,
-    fontSize: 12,
-    backgroundColor: colors.card,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
+    fontSize: font.small,
+    fontWeight: '600',
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+    marginLeft: spacing.xs,
   },
-  countdown: { color: colors.done },
   comeback: {
     backgroundColor: colors.cardAlt,
     borderRadius: radius.md,
@@ -309,7 +381,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     gap: spacing.xs,
   },
-  welcome: { backgroundColor: '#14301f' },
+  welcome: { backgroundColor: tint(colors.done, 0.16) },
   comebackTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   comebackBody: { color: colors.text, fontSize: 14, lineHeight: 20 },
   answerRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },

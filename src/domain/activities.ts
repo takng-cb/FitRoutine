@@ -80,7 +80,7 @@ export const PLAN_ACTIVITIES = {
     domain: 'lifelog',
     label: '食事',
     // 予定に並べ、押すとその食事の記録画面が開く（2027-01-01 以前は記録タブからだけ入力していた）
-    plan: { schedulable: true, color: colors.warn, action: '記録する →' },
+    plan: { schedulable: true, color: colors.meal, action: '記録する →' },
     recorder: { kind: 'entries' },
     guide: { kind: 'none' },
     trend: { kind: 'none' },

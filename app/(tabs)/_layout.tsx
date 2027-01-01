@@ -1,12 +1,6 @@
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { LogsIcon, TodayIcon, TomorrowIcon } from '../../src/components/TabIcons';
 import { colors } from '../../src/constants/theme';
-
-function TabIcon({ label, focused }: { label: string; focused: boolean }) {
-  return (
-    <Text style={{ fontSize: 18, opacity: focused ? 1 : 0.45 }}>{label}</Text>
-  );
-}
 
 export default function TabsLayout() {
   return (
@@ -16,11 +10,11 @@ export default function TabsLayout() {
         headerTintColor: colors.text,
         headerShadowVisible: false,
         tabBarStyle: {
-          backgroundColor: colors.card,
+          backgroundColor: colors.tabBar,
           borderTopColor: colors.border,
         },
         tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textDim,
+        tabBarInactiveTintColor: colors.muted,
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
@@ -28,22 +22,18 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: '今日',
-          tabBarIcon: ({ focused }) => <TabIcon label="📅" focused={focused} />,
+          // 今日の画面は、画面の中に大きな見出しを持つ（画面案 v2）
+          headerShown: false,
+          tabBarIcon: ({ color }) => <TodayIcon color={color} />,
         }}
       />
       <Tabs.Screen
         name="tomorrow"
-        options={{
-          title: '明日',
-          tabBarIcon: ({ focused }) => <TabIcon label="🌙" focused={focused} />,
-        }}
+        options={{ title: '明日', tabBarIcon: ({ color }) => <TomorrowIcon color={color} /> }}
       />
       <Tabs.Screen
         name="logs"
-        options={{
-          title: '記録',
-          tabBarIcon: ({ focused }) => <TabIcon label="📊" focused={focused} />,
-        }}
+        options={{ title: '記録', tabBarIcon: ({ color }) => <LogsIcon color={color} /> }}
       />
     </Tabs>
   );
