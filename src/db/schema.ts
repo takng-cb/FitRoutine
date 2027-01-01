@@ -3,7 +3,7 @@
  * user_version を見て差分だけ適用する。
  */
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -74,5 +74,12 @@ export const MIGRATIONS: Record<number, string> = {
       fat       REAL NOT NULL DEFAULT 0,
       use_count INTEGER NOT NULL DEFAULT 0
     );
+  `,
+  /**
+   * 習慣化カウントダウンを自己判定にする（2027-01-01 利用者と決定）。
+   * NULL＝未回答、1＝できた、0＝できなかった。毎朝、前日の分を聞く
+   */
+  2: `
+    ALTER TABLE daily_plans ADD COLUMN self_done INTEGER;
   `,
 };
