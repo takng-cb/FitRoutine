@@ -36,6 +36,8 @@ src/domain/records.ts    予定の項目を押したときに開く記録画面�
 app/record/[id].tsx      予定の項目の記録（session＝やった時間と消費 kcal、tally＝セット数）
 app/stretch/[id].tsx     ストレッチのタイマー（種目ごとの秒数で進む、振動、画面を消さない、終えたら記録）
 src/domain/stretches.ts  ストレッチの流れ（種目・秒数・コツ。5分の案）
+app/kegel/[id].tsx       ケーゲルのテンポ誘導（締める・緩めるを円の伸び縮みと振動で、終えたセット数を記録）
+src/domain/kegel.ts      ケーゲルの秒数・回数・休み
 src/lib/activityLogs.ts  予定の項目ごとの記録（activity_logs）の読み書き
 app/meal/foods.tsx       よく食べるものの一覧（さがす・登録・直す・消す）
 src/lib/meals.ts         食事の区分、記録の読み書き、Gem の質問文と答えの読み取り
@@ -188,6 +190,9 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
   首・胸・体側・股関節・お尻・もも裏の10段×30秒＝5分の案を `src/domain/stretches.ts` に入れた（直してよい。動画は後から `video` に足す）。
   予定の「ストレッチ」を押すとタイマー。切り替えで振動、画面は消えない（`expo-keep-awake`。もともと APK に入っている版 58.0.4 を
   package.json に足しただけなので APK の作り直しは不要）。最後まで進むか「ここで終える」で、やった分数を記録して完了にする
+- **ケーゲルはテンポ誘導で進める**（Guide `tempo` を実装。2027-01-01）。締める3秒（円が大きくなる・振動1回）、緩める3秒（小さくなる・振動2回）、
+  10回で1セット、セットの間に20秒休み（`src/domain/kegel.ts`、一般的な入門の目安）。セット数は予定の名前の数字。
+  終えたセット数を記録して完了にする。1セット終える前に止めたら記録しない
 - 重量の刻みは種目ごと（ジムのマシンは5kg刻み、ダンベルは1〜2.5kg）
 
 ## 設計の考え方（Domain / Activity / 4つの部品）
@@ -235,7 +240,7 @@ Domain（領域）      fitness / lifelog / routine   ← 滅多に増えない
   `measure` の種類が3つ目まで増えたら検討する
 
 現状、画面が実装しているのは Recorder の `check`・`session`・`tally`・`sets`・`entries`（食事）・`measure`（体重・体脂肪）。
-Guide の `tempo`、Trend の `volume` は宣言のみ。
+Trend の `volume` は宣言のみ。
 
 ## 利用者の環境（ウォッチ）
 
