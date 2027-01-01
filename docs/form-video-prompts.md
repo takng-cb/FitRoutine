@@ -51,6 +51,8 @@ Animate the attached image. The mannequin performs two slow, controlled lateral 
 
 ## 2. インクラインダンベルプレス（横から）
 
+**採用済み** → `assets/form/incline-dumbbell-press.mp4`（2027-01-01。元動画の 3.46〜7.42秒の1回分、0.3秒のクロスフェードでつないだ）。
+
 **開始姿勢**（基準の1枚を添付して）:
 
 ```
