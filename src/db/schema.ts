@@ -3,7 +3,7 @@
  * user_version を見て差分だけ適用する。
  */
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -151,5 +151,23 @@ export const MIGRATIONS: Record<number, string> = {
      WHERE carbs IS NULL AND name IN ('サラダチキン 1個', '納豆 1パック', '豆腐 半丁(150g)', 'ご飯 150g', 'ご飯 200g', '卵 1個', 'ピザトースト(6枚切り)', 'プロテイン 1杯', '鶏むね肉 100g', '春雨スープ');
     UPDATE meal_logs SET carbs = (SELECT f.carbs FROM my_foods f WHERE f.name = meal_logs.name)
      WHERE carbs IS NULL;
+  `,
+  /**
+   * 予定の項目ごとの記録（2027-01-01 利用者の指摘「フィットボクシングなどが記録できない」）。
+   * session（フィットボクシング＝分と消費 kcal、ストレッチ＝分）と tally（ケーゲル＝セット数）の保存先。
+   * 1つの予定の項目に1行（plan_item_id で上書き）。予定の項目を消しても記録は残す（kind と date で読める）
+   */
+  6: `
+    CREATE TABLE IF NOT EXISTS activity_logs (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      date         TEXT NOT NULL,
+      plan_item_id INTEGER UNIQUE,
+      kind         TEXT NOT NULL,
+      minutes      REAL,
+      kcal         REAL,
+      count        INTEGER,
+      note         TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_activity_logs_date ON activity_logs(date);
   `,
 };

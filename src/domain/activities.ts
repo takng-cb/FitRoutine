@@ -41,8 +41,9 @@ export const PLAN_ACTIVITIES = {
     id: 'fitbox',
     domain: 'fitness',
     label: 'フィットボクシング',
-    plan: { schedulable: true, color: colors.fitbox },
-    recorder: { kind: 'check' },
+    plan: { schedulable: true, color: colors.fitbox, action: '記録する →' },
+    // やった時間と、ゲームの終わりに出る消費 kcal（2027-01-01 利用者の希望）
+    recorder: { kind: 'session', kcal: true },
     // ゲーム側が動きを見せるので、アプリでは出さない
     guide: { kind: 'none' },
     trend: { kind: 'countdown' },
@@ -60,8 +61,8 @@ export const PLAN_ACTIVITIES = {
     id: 'stretch',
     domain: 'fitness',
     label: 'ストレッチ',
-    plan: { schedulable: true, color: colors.accent },
-    recorder: { kind: 'check' },
+    plan: { schedulable: true, color: colors.accent, action: '記録する →' },
+    recorder: { kind: 'session' },
     guide: { kind: 'tempo' },
     trend: { kind: 'countdown' },
   },
@@ -69,8 +70,8 @@ export const PLAN_ACTIVITIES = {
     id: 'kegel',
     domain: 'fitness',
     label: 'ケーゲル',
-    plan: { schedulable: true, color: colors.accent },
-    recorder: { kind: 'tally' },
+    plan: { schedulable: true, color: colors.accent, action: '記録する →' },
+    recorder: { kind: 'tally', unit: 'セット' },
     // 動きが外から見えないので、図ではなくテンポで誘導する
     guide: { kind: 'tempo' },
     trend: { kind: 'countdown' },
