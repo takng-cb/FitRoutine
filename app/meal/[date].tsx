@@ -153,6 +153,16 @@ export default function MealScreen() {
             text={`${Math.round(day.fat)} / ${NUTRITION_TARGET.fatMin}〜${NUTRITION_TARGET.fatMax} g`}
             color={colors.gym}
           />
+          <NutrientRow
+            label="炭水化物"
+            value={day.carbs}
+            max={NUTRITION_TARGET.carbsMax}
+            text={`${Math.round(day.carbs)} / ${NUTRITION_TARGET.carbsMin}〜${NUTRITION_TARGET.carbsMax} g`}
+            color={colors.fitbox}
+          />
+          {day.carbsUnknown > 0 && (
+            <Text style={styles.small}>炭水化物が分からない品が{day.carbsUnknown}つあり、その分は入っていません</Text>
+          )}
         </View>
 
         {/* 区分のタブ */}
@@ -424,7 +434,8 @@ function GemSheet({ visible, slot, keepAsFood, onKeepAsFood, onClose, onSave }: 
             </View>
           ))}
           <Text style={styles.small}>
-            合計 {Math.round(sum.kcal)} kcal・P {Math.round(sum.protein)} g・F {Math.round(sum.fat)} g
+            合計 {Math.round(sum.kcal)} kcal・P {Math.round(sum.protein)} g・F {Math.round(sum.fat)} g・C{' '}
+            {sum.carbsUnknown === drafts.length ? '不明' : `${Math.round(sum.carbs)} g`}
             {drafts.some((d) => d.source === '推定') ? '（推定を含む）' : ''}
           </Text>
           <KeepSwitch keepAsFood={keepAsFood} onKeepAsFood={onKeepAsFood} />
@@ -445,10 +456,10 @@ function GemSheet({ visible, slot, keepAsFood, onKeepAsFood, onClose, onSave }: 
 
 /** 手で入力 */
 function ManualSheet({ visible, slot, keepAsFood, onKeepAsFood, onClose, onSave }: SheetProps & { onSave: (d: MealDraft) => void }) {
-  const [v, setV] = useState({ name: '', kcal: '', protein: '', fat: '' });
+  const [v, setV] = useState({ name: '', kcal: '', protein: '', fat: '', carbs: '' });
 
   useEffect(() => {
-    if (!visible) setV({ name: '', kcal: '', protein: '', fat: '' });
+    if (!visible) setV({ name: '', kcal: '', protein: '', fat: '', carbs: '' });
   }, [visible]);
 
   const save = () => {
@@ -458,7 +469,14 @@ function ManualSheet({ visible, slot, keepAsFood, onKeepAsFood, onClose, onSave 
       Alert.alert('品名と kcal を入れてください');
       return;
     }
-    onSave({ name, kcal, protein: Number(v.protein) || 0, fat: Number(v.fat) || 0 });
+    onSave({
+      name,
+      kcal,
+      protein: Number(v.protein) || 0,
+      fat: Number(v.fat) || 0,
+      // 炭水化物は空欄なら「不明」として保存する（0 と区別する）
+      carbs: v.carbs.trim() === '' ? null : Number(v.carbs) || 0,
+    });
   };
 
   return (
@@ -475,8 +493,9 @@ function ManualSheet({ visible, slot, keepAsFood, onKeepAsFood, onClose, onSave 
         {(
           [
             ['kcal', 'kcal'],
-            ['protein', 'たんぱく質 g'],
-            ['fat', '脂質 g'],
+            ['protein', 'P g'],
+            ['fat', 'F g'],
+            ['carbs', 'C g'],
           ] as const
         ).map(([k, label]) => (
           <View key={k} style={{ flex: 1 }}>
@@ -491,6 +510,7 @@ function ManualSheet({ visible, slot, keepAsFood, onKeepAsFood, onClose, onSave 
           </View>
         ))}
       </View>
+      <Text style={styles.small}>P＝たんぱく質、F＝脂質、C＝炭水化物。分からない欄は空のままでよい</Text>
       <KeepSwitch keepAsFood={keepAsFood} onKeepAsFood={onKeepAsFood} />
       <Pressable onPress={save} style={styles.primary} accessibilityRole="button">
         <Text style={styles.primaryText}>{slotLabel(slot)}に記録</Text>

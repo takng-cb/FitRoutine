@@ -20,23 +20,32 @@ export type MealEntry = {
   kcal: number;
   protein: number;
   fat: number;
+  /** 炭水化物 g。null＝不明（以前の記録など） */
+  carbs: number | null;
 };
 
-export type Food = { id: number; name: string; kcal: number; protein: number; fat: number };
+export type Food = { id: number; name: string; kcal: number; protein: number; fat: number; carbs: number | null };
 
 /** 記録する1品（保存前） */
-export type MealDraft = { name: string; kcal: number; protein: number; fat: number; source?: string };
+export type MealDraft = {
+  name: string;
+  kcal: number;
+  protein: number;
+  fat: number;
+  carbs: number | null;
+  source?: string;
+};
 
 export async function getMeals(db: SQLiteDatabase, date: string): Promise<MealEntry[]> {
   return db.getAllAsync<MealEntry>(
-    'SELECT id, slot, name, kcal, protein, fat FROM meal_logs WHERE date = ? ORDER BY id',
+    'SELECT id, slot, name, kcal, protein, fat, carbs FROM meal_logs WHERE date = ? ORDER BY id',
     [date]
   );
 }
 
 export async function getFoods(db: SQLiteDatabase, limit = 24): Promise<Food[]> {
   return db.getAllAsync<Food>(
-    'SELECT id, name, kcal, protein, fat FROM my_foods ORDER BY use_count DESC, id LIMIT ?',
+    'SELECT id, name, kcal, protein, fat, carbs FROM my_foods ORDER BY use_count DESC, id LIMIT ?',
     [limit]
   );
 }
@@ -47,7 +56,7 @@ export async function getFoods(db: SQLiteDatabase, limit = 24): Promise<Food[]> 
  */
 export async function getFoodsForSlot(db: SQLiteDatabase, slot: MealSlot, limit = 8): Promise<Food[]> {
   return db.getAllAsync<Food>(
-    `SELECT f.id, f.name, f.kcal, f.protein, f.fat FROM my_foods f
+    `SELECT f.id, f.name, f.kcal, f.protein, f.fat, f.carbs FROM my_foods f
      ORDER BY (SELECT COUNT(*) FROM meal_logs m WHERE m.name = f.name AND m.slot = ?) DESC,
               f.use_count DESC, f.id
      LIMIT ?`,
@@ -76,8 +85,8 @@ export async function addMeal(
   d: MealDraft
 ): Promise<void> {
   await db.runAsync(
-    'INSERT INTO meal_logs (date, slot, name, kcal, protein, fat) VALUES (?, ?, ?, ?, ?, ?)',
-    [date, slot, d.name, d.kcal, d.protein, d.fat]
+    'INSERT INTO meal_logs (date, slot, name, kcal, protein, fat, carbs) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [date, slot, d.name, d.kcal, d.protein, d.fat, d.carbs]
   );
 }
 
@@ -95,9 +104,10 @@ export async function addFromFood(
 /** よく食べるものに登録する。同じ名前があれば値を上書きする */
 export async function saveFood(db: SQLiteDatabase, d: MealDraft): Promise<void> {
   await db.runAsync(
-    `INSERT INTO my_foods (name, kcal, protein, fat) VALUES (?, ?, ?, ?)
-     ON CONFLICT(name) DO UPDATE SET kcal = excluded.kcal, protein = excluded.protein, fat = excluded.fat`,
-    [d.name, d.kcal, d.protein, d.fat]
+    `INSERT INTO my_foods (name, kcal, protein, fat, carbs) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(name) DO UPDATE SET kcal = excluded.kcal, protein = excluded.protein, fat = excluded.fat,
+       carbs = excluded.carbs`,
+    [d.name, d.kcal, d.protein, d.fat, d.carbs]
   );
 }
 
@@ -105,10 +115,19 @@ export async function removeMeal(db: SQLiteDatabase, id: number): Promise<void> 
   await db.runAsync('DELETE FROM meal_logs WHERE id = ?', [id]);
 }
 
-export function totalOf(entries: { kcal: number; protein: number; fat: number }[]) {
-  return entries.reduce(
-    (a, m) => ({ kcal: a.kcal + m.kcal, protein: a.protein + m.protein, fat: a.fat + m.fat }),
-    { kcal: 0, protein: 0, fat: 0 }
+/** 合計。炭水化物が不明な品は carbs に足さず、carbsUnknown に数える */
+export type Totals = { kcal: number; protein: number; fat: number; carbs: number; carbsUnknown: number };
+
+export function totalOf(entries: { kcal: number; protein: number; fat: number; carbs?: number | null }[]): Totals {
+  return entries.reduce<Totals>(
+    (a, m) => ({
+      kcal: a.kcal + m.kcal,
+      protein: a.protein + m.protein,
+      fat: a.fat + m.fat,
+      carbs: a.carbs + (m.carbs ?? 0),
+      carbsUnknown: a.carbsUnknown + (m.carbs == null ? 1 : 0),
+    }),
+    { kcal: 0, protein: 0, fat: 0, carbs: 0, carbsUnknown: 0 }
   );
 }
 
@@ -126,14 +145,15 @@ export const GEM_PROMPT = `あなたは食事の栄養を見積もるアシス�
 - 写真が無く文章だけでも、同じように見積もる
 
 答えの最後に、必ず次の形で書いてください。目印の行（#FITROUTINE と #END）は変えないこと。
-1行に1品、「品名と量 | kcal | たんぱく質g | 脂質g | 表示/公式/推定」。数字は単位を付けない。
+1行に1品、「品名と量 | kcal | たんぱく質g | 脂質g | 炭水化物g | 表示/公式/推定」。数字は単位を付けない。
 
 #FITROUTINE
-ご飯 お茶碗1杯 150g | 234 | 3.8 | 0.5 | 推定
+ご飯 お茶碗1杯 150g | 234 | 3.8 | 0.5 | 55.7 | 推定
 #END`;
 
 /**
  * Gem の答えから、目印の行に挟まれた部分を読む。目印が無ければ全体から「|」区切りの行を探す。
+ * 列は「品名 | kcal | P | F | 炭水化物 | 根拠」。炭水化物の無い以前の形（5列目が根拠）も読む。
  * 全角の「｜」、数字の後ろの単位（kcal、g）、カンマ区切りの千の位にも対応する。読めない行は飛ばす
  */
 export function parseGemAnswer(text: string): MealDraft[] {
@@ -158,12 +178,15 @@ export function parseGemAnswer(text: string): MealDraft[] {
     const name = cols[0];
     const kcal = num(cols[1]);
     if (!name || kcal == null || /^-+$/.test(name) || name === '品名') continue;
+    // 5列目が数字なら炭水化物、文字なら以前の形の根拠
+    const carbs = num(cols[4]);
     out.push({
       name,
       kcal,
       protein: num(cols[2]) ?? 0,
       fat: num(cols[3]) ?? 0,
-      source: cols[4] || undefined,
+      carbs,
+      source: (carbs != null ? cols[5] : cols[4]) || undefined,
     });
   }
   return out;

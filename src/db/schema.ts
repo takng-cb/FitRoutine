@@ -3,7 +3,7 @@
  * user_version を見て差分だけ適用する。
  */
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -128,5 +128,28 @@ export const MIGRATIONS: Record<number, string> = {
     UPDATE plan_items SET label = 'ジム'
      WHERE kind = 'gym' AND label IN ('ジム（Push）', 'ジム（Pull）', 'ジム（Legs）')
        AND date >= date('now', 'localtime');
+  `,
+  /**
+   * 炭水化物（2027-01-01 利用者の希望）。NULL＝不明（以前の記録、炭水化物の無い Gem の答え）。
+   * 初期データの「よく食べるもの」には一般的な値（目安）を入れ、それから記録した過去の食事にも同じ値を入れる
+   */
+  5: `
+    ALTER TABLE meal_logs ADD COLUMN carbs REAL;
+    ALTER TABLE my_foods ADD COLUMN carbs REAL;
+    UPDATE my_foods SET carbs = CASE name
+        WHEN 'サラダチキン 1個' THEN 0.5
+        WHEN '納豆 1パック' THEN 5.5
+        WHEN '豆腐 半丁(150g)' THEN 2.5
+        WHEN 'ご飯 150g' THEN 55.7
+        WHEN 'ご飯 200g' THEN 74.2
+        WHEN '卵 1個' THEN 0.2
+        WHEN 'ピザトースト(6枚切り)' THEN 28
+        WHEN 'プロテイン 1杯' THEN 3
+        WHEN '鶏むね肉 100g' THEN 0
+        WHEN '春雨スープ' THEN 17
+      END
+     WHERE carbs IS NULL AND name IN ('サラダチキン 1個', '納豆 1パック', '豆腐 半丁(150g)', 'ご飯 150g', 'ご飯 200g', '卵 1個', 'ピザトースト(6枚切り)', 'プロテイン 1杯', '鶏むね肉 100g', '春雨スープ');
+    UPDATE meal_logs SET carbs = (SELECT f.carbs FROM my_foods f WHERE f.name = meal_logs.name)
+     WHERE carbs IS NULL;
   `,
 };
