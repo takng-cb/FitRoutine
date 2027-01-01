@@ -17,6 +17,7 @@ export function recordRouteOf(item: PlanItem, date: string): Href | undefined {
       return { pathname: '/meal/[date]', params: { date, slot: item.mealSlot ?? 'snack' } };
     case 'session':
     case 'tally':
+    case 'measure':
       // やった時間・消費 kcal・セット数（フィットボクシング、ストレッチ、ケーゲル）
       return { pathname: '/record/[id]', params: { id: String(item.id) } };
     default:

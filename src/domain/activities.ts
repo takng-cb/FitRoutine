@@ -86,6 +86,16 @@ export const PLAN_ACTIVITIES = {
     guide: { kind: 'none' },
     trend: { kind: 'none' },
   },
+  weigh: {
+    id: 'weigh',
+    domain: 'lifelog',
+    label: '体重を測る',
+    // 朝の所作に入れ、押すと体重・体脂肪を入れる（2027-01-01 利用者の希望。以前は記録タブからだけ）
+    plan: { schedulable: true, color: colors.textDim, action: '記録する →' },
+    recorder: { kind: 'measure', unit: 'kg' },
+    guide: { kind: 'none' },
+    trend: { kind: 'line' },
+  },
   other: {
     id: 'other',
     domain: 'routine',
