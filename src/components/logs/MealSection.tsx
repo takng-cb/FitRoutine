@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing } from '../../constants/theme';
 import { MEAL_SLOTS, type MealEntry, getMeals, totalOf } from '../../lib/meals';
-import { type MealSlot, NUTRITION_TARGET } from '../../types';
+import { useNutritionTarget } from '../../lib/settings';
+import type { MealSlot } from '../../types';
 import { logStyles } from './styles';
 
 /**
@@ -16,6 +17,7 @@ export function MealSection({ date }: { date: string }) {
   const db = useSQLiteContext();
   const router = useRouter();
   const [meals, setMeals] = useState<MealEntry[]>([]);
+  const target = useNutritionTarget();
 
   const load = useCallback(async () => {
     setMeals(await getMeals(db, date));
@@ -35,8 +37,8 @@ export function MealSection({ date }: { date: string }) {
   };
 
   const total = totalOf(meals);
-  const kcalLeft = NUTRITION_TARGET.kcalMax - total.kcal;
-  const proteinLeft = NUTRITION_TARGET.proteinMin - total.protein;
+  const kcalLeft = target.kcalMax - total.kcal;
+  const proteinLeft = target.proteinMin - total.protein;
 
   return (
     <>
@@ -49,9 +51,9 @@ export function MealSection({ date }: { date: string }) {
           {'　'}F {Math.round(total.fat)}g{'　'}C {Math.round(total.carbs)}g
         </Text>
         <Text style={logStyles.note}>
-          目標 {NUTRITION_TARGET.kcalMin}〜{NUTRITION_TARGET.kcalMax} kcal ／ P {NUTRITION_TARGET.proteinMin}〜
-          {NUTRITION_TARGET.proteinMax}g ／ F {NUTRITION_TARGET.fatMin}〜{NUTRITION_TARGET.fatMax}g ／ C{' '}
-          {NUTRITION_TARGET.carbsMin}〜{NUTRITION_TARGET.carbsMax}g
+          目標 {target.kcalMin}〜{target.kcalMax} kcal ／ P {target.proteinMin}〜
+          {target.proteinMax}g ／ F {target.fatMin}〜{target.fatMax}g ／ C{' '}
+          {target.carbsMin}〜{target.carbsMax}g
         </Text>
       </View>
 

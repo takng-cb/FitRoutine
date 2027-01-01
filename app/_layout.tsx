@@ -42,6 +42,7 @@ export default function RootLayout() {
             <Stack.Screen name="meal/[date]" options={{ title: '食事の記録' }} />
             <Stack.Screen name="meal/foods" options={{ title: 'よく食べるもの' }} />
             <Stack.Screen name="record/[id]" options={{ title: '記録' }} />
+            <Stack.Screen name="settings" options={{ title: '設定' }} />
           </Stack>
         </SQLiteProvider>
       </Suspense>
