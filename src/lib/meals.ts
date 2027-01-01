@@ -191,3 +191,51 @@ export function parseGemAnswer(text: string): MealDraft[] {
   }
   return out;
 }
+
+// ---- よく食べるものの一覧と編集（2027-01-01 利用者の希望「登録や削除はどこから？一覧で見たい」） ----
+
+export type FoodWithUse = Food & { useCount: number };
+
+/** よく食べるものを全部。よく使う順 */
+export async function listAllFoods(db: SQLiteDatabase): Promise<FoodWithUse[]> {
+  return db.getAllAsync<FoodWithUse>(
+    'SELECT id, name, kcal, protein, fat, carbs, use_count AS useCount FROM my_foods ORDER BY use_count DESC, name'
+  );
+}
+
+/** 新しく登録する。同じ名前があれば false（上書きはしない） */
+export async function createFood(db: SQLiteDatabase, d: MealDraft): Promise<boolean> {
+  const dup = await db.getFirstAsync<{ id: number }>('SELECT id FROM my_foods WHERE name = ?', [d.name]);
+  if (dup) return false;
+  await db.runAsync('INSERT INTO my_foods (name, kcal, protein, fat, carbs) VALUES (?, ?, ?, ?, ?)', [
+    d.name,
+    d.kcal,
+    d.protein,
+    d.fat,
+    d.carbs,
+  ]);
+  return true;
+}
+
+/** 直す。名前がほかの品と同じになるときは false */
+export async function updateFood(db: SQLiteDatabase, id: number, d: MealDraft): Promise<boolean> {
+  const dup = await db.getFirstAsync<{ id: number }>('SELECT id FROM my_foods WHERE name = ? AND id <> ?', [
+    d.name,
+    id,
+  ]);
+  if (dup) return false;
+  await db.runAsync('UPDATE my_foods SET name = ?, kcal = ?, protein = ?, fat = ?, carbs = ? WHERE id = ?', [
+    d.name,
+    d.kcal,
+    d.protein,
+    d.fat,
+    d.carbs,
+    id,
+  ]);
+  return true;
+}
+
+/** 消す。これまでの食事の記録は、品名と数字を写して持っているので残る */
+export async function deleteFood(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync('DELETE FROM my_foods WHERE id = ?', [id]);
+}

@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
@@ -48,6 +48,7 @@ type Sheet = 'none' | 'gem' | 'manual';
 export default function MealScreen() {
   const db = useSQLiteContext();
   const navigation = useNavigation();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ date: string; slot?: string }>();
   const date = params.date;
@@ -73,9 +74,12 @@ export default function MealScreen() {
     load();
   }, [load]);
 
-  useEffect(() => {
-    getFoodsForSlot(db, slot).then(setFoods);
-  }, [db, slot, all]);
+  // よく食べるものは、一覧で直して戻ってきたときにも読み直す
+  useFocusEffect(
+    useCallback(() => {
+      getFoodsForSlot(db, slot).then(setFoods);
+    }, [db, slot, all])
+  );
 
   /** 記録を変えた後。予定の項目の完了を、その区分の記録があるかどうかに合わせる */
   const afterChange = async (changed: MealSlot) => {
@@ -210,7 +214,12 @@ export default function MealScreen() {
         )}
 
         {/* よく食べるもの */}
-        <Text style={styles.section}>{slotLabel(slot)}によく食べるもの（押すと記録）</Text>
+        <View style={styles.sectionRow}>
+          <Text style={[styles.section, { flex: 1 }]}>{slotLabel(slot)}によく食べるもの（押すと記録）</Text>
+          <Pressable onPress={() => router.push('/meal/foods')} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.sectionLink}>一覧・編集 ›</Text>
+          </Pressable>
+        </View>
         {foods.length === 0 ? (
           <Text style={styles.empty}>まだありません。写真や手入力で記録するときに登録できます</Text>
         ) : (
@@ -563,6 +572,8 @@ const styles = StyleSheet.create({
   xText: { color: colors.muted, fontSize: 15 },
   empty: { color: colors.textDim, fontSize: font.small, marginTop: spacing.md },
   section: { color: colors.textDim, fontSize: font.small, marginTop: spacing.lg, marginBottom: spacing.sm },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  sectionLink: { color: colors.meal, fontSize: font.small, marginTop: spacing.lg, marginBottom: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   food: {
     width: '48.5%',
