@@ -38,6 +38,7 @@ export default function RootLayout() {
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="workout/[date]" options={{ title: '筋トレ記録' }} />
+            <Stack.Screen name="workout/templates" options={{ title: 'トレーニングのテンプレート' }} />
             <Stack.Screen name="meal/[date]" options={{ title: '食事の記録' }} />
           </Stack>
         </SQLiteProvider>

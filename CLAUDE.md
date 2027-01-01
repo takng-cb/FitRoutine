@@ -26,13 +26,15 @@ app/(tabs)/index.tsx     今日の予定、完了チェック、習慣化カウ�
 app/(tabs)/tomorrow.tsx  翌日の予定、プリセット適用、確定で通知セット
 app/(tabs)/logs.tsx      記録タブ。上の切り替えで「からだ／食事／ジム」に分ける（中身は src/components/logs/）
 src/components/logs/     記録タブの欄（BodySection＝体重・体脂肪と推移、MealSection＝食事、GymSection＝筋トレの入口と最近の記録）
-app/workout/[date].tsx   種目別の筋トレ記録（前回値を初期表示、±ボタン）
+app/workout/[date].tsx   トレーニングの画面（今日のテンプレート、種目ごとに動き・前回の値・記録）
+app/workout/templates.tsx トレーニングのテンプレートと回す順番の編集
+src/lib/templates.ts     トレーニングのテンプレート、回す順番（次はどれか）、編集
 app/meal/[date].tsx      食事の画面（今日あと何 kcal、区分のタブ、その区分の記録、よく食べるもの。写真と手入力は下のボタンからシート）
 src/domain/records.ts    予定の項目を押したときに開く記録画面（宣言の recorder から決める）
 src/lib/meals.ts         食事の区分、記録の読み書き、Gem の質問文と答えの読み取り
 docs/gem-meal-prompt.md  Gem の作り方と使い方（質問文の全文）
 src/db/                  スキーマ、マイグレーション、シード
-src/domain/              Domain と Activity の宣言（下の「設計の考え方」）、フォーム動画の対応表（formGuides.ts）
+src/domain/              Domain と Activity の宣言（下の「設計の考え方」）、筋トレの動きの要点と動画の対応表（formGuides.ts）
 src/components/FormVideo.tsx フォーム動画の無音ループ再生
 src/components/BellIcon.tsx 通知のオン／オフのベル（svg で描画）
 src/components/TabIcons.tsx 下のタブのアイコンと完了のチェック（svg。絵文字はやめた）
@@ -129,6 +131,15 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
   朝食・昼食・夕食・間食のタブで区分を切り替える（予定から開いたときはその区分）。よく食べるものは、その区分でよく記録した順に
   2列で8つ。写真（Gem の貼り付け）と手入力は下の2つのボタンから開くシート。記録を消すときは確認を出す。
   予定の項目の完了は、画面が区分から予定の項目を探して合わせる（呼び出し側から項目の id は渡さない）
+- **トレーニングはテンプレートを順番に回す**（3回目。2027-01-01 利用者の希望）。テンプレート＝種目の組み合わせ
+  （`workout_templates` / `workout_template_exercises`、マイグレーション4）。次にやるのは「最後に記録したテンプレートの次」で、
+  休んでも飛ばない。その日に記録があればその日はそのテンプレート。記録には `workout_logs.template_id` を付ける。
+  最初は Push / Pull / Legs を種目マスタの workout_day から作り、過去の記録もひも付ける（`ensureTemplates`。初期データの後に毎回呼ぶ、
+  2回目以降は何もしない）。曜日で分割を決めるのはやめた（予定は「ジム」だけ。ジムに行く曜日は schedule.ts に残る）。
+  テンプレートを消しても行は残し（archived）、記録は消えない
+- トレーニングの画面：上に今日のテンプレート（押すと切り替え）、前回とこの次、何種目やったか。種目ごとに、動画（ダンベルのみ）か
+  動きの要点3行・前回の値・今日のセット。要点は `src/domain/formGuides.ts` に全21種目の下書き（一般的なやり方から。利用者が直してよい）。
+  セットは長押しで消す（確認あり）。テンプレートの編集は ↑↓ で並べ替え（ドラッグはしない）、種目の追加・外す、新しい種目を作る
 - 重量の刻みは種目ごと（ジムのマシンは5kg刻み、ダンベルは1〜2.5kg）
 
 ## 設計の考え方（Domain / Activity / 4つの部品）

@@ -3,7 +3,7 @@
  * user_version を見て差分だけ適用する。
  */
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -102,5 +102,31 @@ export const MIGRATIONS: Record<number, string> = {
     SELECT date, '12:00', 'meal', '昼食', 0, 101, 'lunch' FROM targets
     UNION ALL
     SELECT date, CASE WHEN gym THEN '21:30' ELSE '20:15' END, 'meal', '夕食', 0, 102, 'dinner' FROM targets;
+  `,
+  /**
+   * トレーニングのテンプレート（2027-01-01 利用者の希望「テンプレートを作って、順番に回せるようにする」）。
+   * テンプレート＝種目の組み合わせ。position の順に回し、次にやるのは最後に記録したテンプレートの次。
+   * workout_logs.template_id は、どのテンプレートで記録したか（回す順番の判定に使う）。
+   * 最初の Push / Pull / Legs と過去の記録のひも付けは、初期データの後に src/lib/templates.ts の ensureTemplates が行う
+   * （初回起動ではこの時点で種目がまだ無いため）。今日以降の予定の「ジム（Push）」などは「ジム」に直す
+   */
+  4: `
+    CREATE TABLE IF NOT EXISTS workout_templates (
+      id        INTEGER PRIMARY KEY AUTOINCREMENT,
+      name      TEXT NOT NULL,
+      note      TEXT NOT NULL DEFAULT '',
+      position  INTEGER NOT NULL DEFAULT 0,
+      archived  INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS workout_template_exercises (
+      template_id INTEGER NOT NULL REFERENCES workout_templates(id),
+      exercise_id INTEGER NOT NULL REFERENCES exercises(id),
+      position    INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (template_id, exercise_id)
+    );
+    ALTER TABLE workout_logs ADD COLUMN template_id INTEGER;
+    UPDATE plan_items SET label = 'ジム'
+     WHERE kind = 'gym' AND label IN ('ジム（Push）', 'ジム（Pull）', 'ジム（Legs）')
+       AND date >= date('now', 'localtime');
   `,
 };
