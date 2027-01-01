@@ -2,19 +2,23 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
 import { PRESETS } from '../../src/constants/schedule';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { formatDateJa, tomorrow } from '../../src/lib/date';
 import { rescheduleDay } from '../../src/lib/notifications';
+import { clearAfterReplace, refreshAfterEdit } from '../../src/lib/planEdits';
 import {
+  addItem,
   applyPreset,
   confirmPlan,
   deleteItem,
   ensurePlan,
-  getPlanItems,
+  updateItemTime,
 } from '../../src/lib/plans';
-import type { PlanItem } from '../../src/types';
+import { pickTime } from '../../src/lib/timePicker';
+import type { PlanItem, TemplateItem } from '../../src/types';
 
 export default function TomorrowScreen() {
   const db = useSQLiteContext();
@@ -22,6 +26,7 @@ export default function TomorrowScreen() {
   const [items, setItems] = useState<PlanItem[]>([]);
   const [preset, setPreset] = useState<string>('normal');
   const [confirmed, setConfirmed] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
     const list = await ensurePlan(db, date);
@@ -42,15 +47,30 @@ export default function TomorrowScreen() {
 
   const onPreset = async (id: string) => {
     const list = await applyPreset(db, date, id);
+    // 差し替えると未確定に戻るので、古い項目の通知を取り消す
+    await clearAfterReplace(date);
     setItems(list);
     setPreset(id);
     setConfirmed(false);
   };
 
+  // 確定済みなら通知をその場で貼り直す。確定は外さない
   const onDelete = async (item: PlanItem) => {
     await deleteItem(db, item.id);
-    setItems(await getPlanItems(db, date));
-    setConfirmed(false);
+    setItems(await refreshAfterEdit(db, date));
+  };
+
+  const onPressTime = async (item: PlanItem) => {
+    const t = await pickTime(item.time);
+    if (t === undefined) return;
+    await updateItemTime(db, item.id, t);
+    setItems(await refreshAfterEdit(db, date));
+  };
+
+  const onAdd = async (tpl: TemplateItem) => {
+    await addItem(db, date, tpl);
+    setAdding(false);
+    setItems(await refreshAfterEdit(db, date));
   };
 
   const onConfirm = async () => {
@@ -80,10 +100,20 @@ export default function TomorrowScreen() {
       </View>
 
       {items.map((item) => (
-        <PlanRow key={item.id} item={item} onDelete={() => onDelete(item)} />
+        <PlanRow
+          key={item.id}
+          item={item}
+          onDelete={() => onDelete(item)}
+          onPressTime={() => onPressTime(item)}
+        />
       ))}
 
       {items.length === 0 && <Text style={styles.empty}>予定がありません</Text>}
+
+      <Pressable onPress={() => setAdding(true)} style={styles.add} accessibilityRole="button">
+        <Text style={styles.addText}>＋ 予定を追加</Text>
+      </Pressable>
+      <Text style={styles.editHint}>時刻を押すと変更できます</Text>
 
       <Pressable
         onPress={onConfirm}
@@ -93,6 +123,7 @@ export default function TomorrowScreen() {
           {confirmed ? '確定済み（押すと通知を貼り直し）' : 'この内容で確定して通知をセット'}
         </Text>
       </Pressable>
+      <AddItemModal visible={adding} onClose={() => setAdding(false)} onAdd={onAdd} />
     </ScrollView>
   );
 }
@@ -123,5 +154,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   confirmDone: { backgroundColor: colors.cardAlt },
+  add: {
+    marginTop: spacing.sm,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+  },
+  addText: { color: colors.accent, fontSize: 14, fontWeight: '600' },
+  editHint: { color: colors.textDim, fontSize: 11, marginTop: spacing.sm, textAlign: 'center' },
   confirmText: { color: '#fff', fontWeight: '600' },
 });

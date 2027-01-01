@@ -39,6 +39,11 @@ export function formatDateJa(dateKey: string): string {
   return `${d.getMonth() + 1}月${d.getDate()}日(${DOW_JA[d.getDay()]})`;
 }
 
+/** Date の時刻部分を "07:45" 形式に */
+export function toTimeKey(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /** "07:45" を当日の Date に */
 export function timeToDate(dateKey: string, time: string): Date {
   const d = fromDateKey(dateKey);
