@@ -13,10 +13,14 @@ import { cancelItem, rescheduleDay } from '../../src/lib/notifications';
 import {
   type HabitProgress,
   MINIMUM_LINE,
+  type SelfJudgment,
   doneDayCount,
+  getSelfJudgment,
   habitMessage,
-  isComebackDay,
   progressOf,
+  setSelfJudgment,
+  shouldAskYesterday,
+  yesterdaySummary,
 } from '../../src/lib/habit';
 import { afterEdit, confirmAndSchedule, ensureSafety, refreshMessages } from '../../src/lib/planEdits';
 import {
@@ -38,15 +42,24 @@ export default function TodayScreen() {
   const date = useDateKey(0);
   const [items, setItems] = useState<PlanItem[]>([]);
   const [progress, setProgress] = useState<HabitProgress>(progressOf(0));
-  const [comeback, setComeback] = useState(false);
+  // 昨日の自己判定（null＝未回答）と、今朝聞くかどうか
+  const [yesterdayAnswer, setYesterdayAnswer] = useState<SelfJudgment>(null);
+  const [askYesterday, setAskYesterday] = useState(false);
+  const [summary, setSummary] = useState({ done: 0, total: 0 });
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
-  /** 習慣化カウントダウンと、休んだ翌日かどうかを読み直す */
+  /**
+   * 習慣化カウントダウンと昨日の自己判定を読み直す。
+   * 今日の分は明日の朝に答えるので、数えるのは昨日まで
+   */
   const refreshHabit = useCallback(async () => {
-    setProgress(progressOf(await doneDayCount(db, date, true)));
-    setComeback(await isComebackDay(db, date));
+    const yesterday = addDays(date, -1);
+    setProgress(progressOf(await doneDayCount(db, date, false)));
+    setYesterdayAnswer(await getSelfJudgment(db, yesterday));
+    setAskYesterday(await shouldAskYesterday(db, date));
+    setSummary(await yesterdaySummary(db, date));
   }, [db, date]);
 
   const load = useCallback(async () => {
@@ -77,12 +90,18 @@ export default function TodayScreen() {
     if (next) await cancelItem(date, item.id);
     const list = await getPlanItems(db, date);
     setItems(list);
-    await refreshHabit();
     // 完了を取り消したら、その項目の通知を戻す（確定済みの日だけ。未確定の日は通知を持たない）
     if (!next && confirmed) await rescheduleDay(date, list, await habitMessage(db, date));
     // 未確定の日は、保険の1件を次の未完了の項目に付け替える
     await ensureSafety(db, date);
-    // 今日の完了が変わると明日の「あと◯回」が変わるので、明日の通知の2行目を更新
+  };
+
+  /** 「昨日はできた？」に答える。null で答えを取り消す */
+  const onAnswer = async (value: SelfJudgment) => {
+    await setSelfJudgment(db, addDays(date, -1), value);
+    await refreshHabit();
+    // 回数が変わるので、確定済みの今日と明日の通知の2行目を更新
+    await refreshMessages(db, date);
     await refreshMessages(db, addDays(date, 1));
   };
 
@@ -131,8 +150,10 @@ export default function TodayScreen() {
   };
 
   const doneCount = items.filter((i) => i.done).length;
-  // 今日やったことで、ちょうど段階をクリアしたか
-  const clearedToday = progress.justCleared && doneCount > 0;
+  // 昨日の「できた」で、ちょうど段階をクリアしたか
+  const cleared = progress.justCleared && yesterdayAnswer === true;
+  // 休んだ翌日＝昨日を「できなかった」と答えた日
+  const comeback = yesterdayAnswer === false;
 
   return (
     <ScrollView
@@ -157,28 +178,65 @@ export default function TodayScreen() {
             {doneCount}/{items.length} 完了
           </Text>
           <Text style={[styles.badge, styles.countdown]}>
-            {clearedToday
+            {cleared
               ? `第${progress.stage - 1}段階クリア！`
               : `習慣化まで あと${progress.remaining}回（第${progress.stage}段階）`}
           </Text>
         </View>
       </View>
 
+      {askYesterday && (
+        <View style={styles.comeback}>
+          <Text style={styles.comebackTitle}>昨日はできた？</Text>
+          <Text style={styles.comebackBody}>
+            {summary.total > 0 ? `昨日の予定：${summary.total}件中${summary.done}件完了。` : ''}
+            {MINIMUM_LINE}をやれたら「できた」でいい。
+          </Text>
+          <View style={styles.answerRow}>
+            <Pressable
+              onPress={() => onAnswer(true)}
+              style={[styles.answer, styles.answerYes]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.answerText}>できた</Text>
+            </Pressable>
+            <Pressable onPress={() => onAnswer(false)} style={styles.answer} accessibilityRole="button">
+              <Text style={styles.answerText}>できなかった</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
+      {yesterdayAnswer === true && (
+        <View style={styles.answered}>
+          <Text style={styles.answeredText}>
+            {cleared
+              ? `昨日は「できた」。第${progress.stage - 1}段階クリア！次は第${progress.stage}段階、あと${progress.remaining}回`
+              : `昨日は「できた」。習慣化まで あと${progress.remaining}回`}
+          </Text>
+          <Pressable onPress={() => onAnswer(null)} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.change}>答えを変える</Text>
+          </Pressable>
+        </View>
+      )}
+
       {comeback && doneCount === 0 && (
         <View style={styles.comeback}>
           <Text style={styles.comebackTitle}>昨日はお休みでした。今日はこれだけでいい</Text>
-          <Text style={styles.comebackBody}>{MINIMUM_LINE}。これで1回に数えます。</Text>
+          <Text style={styles.comebackBody}>{MINIMUM_LINE}。これをやれたら、明日の朝「できた」でいい。</Text>
+          <Pressable onPress={() => onAnswer(null)} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.change}>答えを変える</Text>
+          </Pressable>
         </View>
       )}
 
       {comeback && doneCount > 0 && (
         <View style={[styles.comeback, styles.welcome]}>
           <Text style={styles.comebackTitle}>おかえり。1回休んでも大丈夫</Text>
-          <Text style={styles.comebackBody}>
-            {clearedToday
-              ? `第${progress.stage - 1}段階クリア。次は第${progress.stage}段階、あと${progress.remaining}回`
-              : `習慣化まで あと${progress.remaining}回`}
-          </Text>
+          <Text style={styles.comebackBody}>習慣化まで あと{progress.remaining}回</Text>
+          <Pressable onPress={() => onAnswer(null)} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.change}>答えを変える</Text>
+          </Pressable>
         </View>
       )}
 
@@ -226,7 +284,7 @@ export default function TodayScreen() {
       {items.length > 0 && doneCount === 0 && !comeback && (
         <View style={styles.hint}>
           <Text style={styles.hintText}>
-            何もできなかった日は、{MINIMUM_LINE}。それで1回に数えます。
+            何もできなかった日は、{MINIMUM_LINE}。それをやれたら、明日の朝「できた」でいい。
           </Text>
         </View>
       )}
@@ -262,6 +320,26 @@ const styles = StyleSheet.create({
   welcome: { backgroundColor: '#14301f' },
   comebackTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   comebackBody: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  answerRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  answer: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  answerYes: { backgroundColor: colors.accent, borderColor: colors.accent },
+  answerText: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  answered: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  answeredText: { color: colors.done, fontSize: 13, flex: 1 },
+  change: { color: colors.textDim, fontSize: 12, textDecorationLine: 'underline', marginTop: spacing.xs },
   empty: { color: colors.textDim, marginTop: spacing.lg },
   hint: {
     marginTop: spacing.lg,
