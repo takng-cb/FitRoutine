@@ -68,6 +68,10 @@ export default function SettingsScreen() {
     setT(Object.fromEntries(Object.entries(t).map(([k, v]) => [k, String(v)])) as Record<Field, string>);
 
   const save = async () => {
+    if (Object.values(target).some((v) => v.trim() === '')) {
+      Alert.alert('空の欄があります');
+      return;
+    }
     const t = Object.fromEntries(Object.entries(target).map(([k, v]) => [k, Number(v)])) as NutritionTarget;
     if (Object.values(t).some((v) => !Number.isFinite(v) || v < 0)) {
       Alert.alert('数字を入れてください');

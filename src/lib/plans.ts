@@ -33,18 +33,27 @@ function toPlanItem(r: PlanItemRow): PlanItem {
   };
 }
 
-/** その日のプランを取得。なければ曜日テンプレートから生成する */
+/** 同じ日の ensurePlan が同時に走ったときに、予定を二重に作らないための待ち合わせ */
+const creating = new Map<string, Promise<void>>();
+
+/**
+ * その日のプランを取得。なければ曜日テンプレートから生成する。
+ * 画面を開いた直後などに同じ日で2回同時に呼ばれることがあるので、作成は1回にまとめる
+ * （以前は両方が作成に入り、片方のトランザクションがもう片方を巻き戻していた。2027-01-01 点検で発見）
+ */
 export async function ensurePlan(db: SQLiteDatabase, date: string): Promise<PlanItem[]> {
-  const existing = await db.getFirstAsync<{ date: string }>(
-    'SELECT date FROM daily_plans WHERE date = ?',
-    [date]
-  );
-
-  if (!existing) {
-    const items = templateItemsFor(date);
-    await writePlan(db, date, null, items);
+  let job = creating.get(date);
+  if (!job) {
+    job = (async () => {
+      const existing = await db.getFirstAsync<{ date: string }>(
+        'SELECT date FROM daily_plans WHERE date = ?',
+        [date]
+      );
+      if (!existing) await writePlan(db, date, null, templateItemsFor(date));
+    })().finally(() => creating.delete(date));
+    creating.set(date, job);
   }
-
+  await job;
   return getPlanItems(db, date);
 }
 
@@ -82,17 +91,18 @@ async function writePlan(
   presetId: string | null,
   items: TemplateItem[]
 ): Promise<void> {
-  await db.withTransactionAsync(async () => {
-    await db.runAsync(
+  // 他の書き込みと混ざらないよう、専用の接続で排他的に書く
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    await tx.runAsync(
       `INSERT INTO daily_plans (date, preset_id, confirmed) VALUES (?, ?, 0)
        ON CONFLICT(date) DO UPDATE SET preset_id = excluded.preset_id, confirmed = 0`,
       [date, presetId]
     );
-    await db.runAsync('DELETE FROM plan_items WHERE date = ?', [date]);
+    await tx.runAsync('DELETE FROM plan_items WHERE date = ?', [date]);
 
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      await db.runAsync(
+      await tx.runAsync(
         `INSERT INTO plan_items (date, time, kind, label, workout_day, meal_slot, notify, position)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [date, it.time, it.kind, it.label, it.workoutDay ?? null, it.mealSlot ?? null, it.notify ? 1 : 0, i]

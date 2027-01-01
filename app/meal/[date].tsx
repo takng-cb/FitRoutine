@@ -33,8 +33,7 @@ import {
   slotLabel,
   totalOf,
 } from '../../src/lib/meals';
-import { cancelItem } from '../../src/lib/notifications';
-import { toggleDone } from '../../src/lib/plans';
+import { setItemDone } from '../../src/lib/planEdits';
 import { useNutritionTarget } from '../../src/lib/settings';
 import type { MealSlot } from '../../src/types';
 
@@ -87,12 +86,11 @@ export default function MealScreen() {
   const afterChange = async (changed: MealSlot) => {
     const list = await getMeals(db, date);
     setAll(list);
-    const itemId = itemIds[changed];
-    if (itemId != null) {
-      const has = list.some((m) => m.slot === changed);
-      await toggleDone(db, itemId, has);
-      if (has) await cancelItem(date, itemId);
-    }
+    // 予定の項目は毎回読み直す（開いた直後にすぐ押したとき、まだ読み込み前で完了が付かないことがあったため）
+    const ids = await mealItemIds(db, date);
+    setItemIds(ids);
+    const itemId = ids[changed];
+    if (itemId != null) await setItemDone(db, date, itemId, list.some((m) => m.slot === changed));
   };
 
   const onTapFood = async (f: Food) => {

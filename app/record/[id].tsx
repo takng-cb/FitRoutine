@@ -6,8 +6,7 @@ import { colors, font, radius, spacing } from '../../src/constants/theme';
 import { activityOf } from '../../src/domain/activities';
 import { deleteLogForItem, getLogForItem, numberIn, saveLog } from '../../src/lib/activityLogs';
 import { formatDateJa } from '../../src/lib/date';
-import { cancelItem } from '../../src/lib/notifications';
-import { toggleDone } from '../../src/lib/plans';
+import { setItemDone } from '../../src/lib/planEdits';
 import type { PlanItem } from '../../src/types';
 
 /**
@@ -80,14 +79,13 @@ export default function RecordScreen() {
       kcal: recorder.kind === 'session' && recorder.kcal && kcal.trim() !== '' ? Number(kcal) || 0 : null,
       count: recorder.kind === 'tally' ? count : null,
     });
-    await toggleDone(db, item.id, true);
-    await cancelItem(item.date, item.id);
+    await setItemDone(db, item.date, item.id, true);
     router.back();
   };
 
   const remove = async () => {
     await deleteLogForItem(db, item.id);
-    await toggleDone(db, item.id, false);
+    await setItemDone(db, item.date, item.id, false);
     router.back();
   };
 

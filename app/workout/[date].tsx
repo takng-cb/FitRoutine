@@ -1,12 +1,15 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormVideo } from '../../src/components/FormVideo';
 import { CheckIcon } from '../../src/components/TabIcons';
 import { colors, font, radius, spacing, tint } from '../../src/constants/theme';
+import { activityOf } from '../../src/domain/activities';
 import { formGuideOf } from '../../src/domain/formGuides';
+import { setItemDone } from '../../src/lib/planEdits';
+import { getPlanItems } from '../../src/lib/plans';
 import { formatDateJa } from '../../src/lib/date';
 import {
   type WorkoutTemplate,
@@ -37,17 +40,24 @@ export default function WorkoutScreen() {
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [openId, setOpenId] = useState<number | null>(null);
   const [picking, setPicking] = useState(false);
+  // 今のテンプレート。画面に戻ったときに、選んでいたテンプレートのまま読み直すために使う
+  // （state だと useFocusEffect の中で最初の値のままになり、テンプレートの編集から戻ると選択が外れていた）
+  const currentRef = useRef<WorkoutTemplate | null>(null);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: `ジム　${formatDateJa(date)}` });
   }, [navigation, date]);
 
+  /** 種目ごとのセット数を読み、その日の筋トレの予定の項目の完了を合わせる（1セットでも記録があれば完了） */
   const loadCounts = useCallback(async () => {
     const rows = await db.getAllAsync<{ exercise_id: number; n: number }>(
       'SELECT exercise_id, COUNT(*) AS n FROM workout_logs WHERE date = ? GROUP BY exercise_id',
       [date]
     );
     setCounts(Object.fromEntries(rows.map((r) => [r.exercise_id, r.n])));
+    const item = (await getPlanItems(db, date)).find((i) => activityOf(i.kind).recorder.kind === 'sets');
+    const has = rows.length > 0;
+    if (item && item.done !== has) await setItemDone(db, date, item.id, has);
   }, [db, date]);
 
   /** テンプレートを決めて種目を読む。chosenId を渡すとそのテンプレート、無ければその日のテンプレート */
@@ -57,20 +67,20 @@ export default function WorkoutScreen() {
       setTemplates(t.all);
       const wanted = chosenId ?? (params.template ? Number(params.template) : undefined);
       const cur = (wanted != null && t.all.find((x) => x.id === wanted)) || t.today;
+      currentRef.current = cur ?? null;
       setCurrent(cur ?? null);
       const next = cur ? t.all[(t.all.findIndex((x) => x.id === cur.id) + 1) % t.all.length] : null;
       setInfo({ lastName: t.last?.template.name, lastDate: t.last?.date, nextName: next?.name });
-      setExercises(cur ? await templateExercises(db, cur.id) : []);
+      // セット数を先に読む（後だと、記録済みの種目が最初に開いてしまう）
       await loadCounts();
+      setExercises(cur ? await templateExercises(db, cur.id) : []);
     },
     [db, date, params.template, loadCounts]
   );
 
   useFocusEffect(
     useCallback(() => {
-      load(current?.id);
-      // current は切り替えのたびに load へ渡すので、依存に入れない
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      load(currentRef.current?.id);
     }, [load])
   );
 

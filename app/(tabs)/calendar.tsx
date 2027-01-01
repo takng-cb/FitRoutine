@@ -79,10 +79,9 @@ export default function CalendarScreen() {
     }, [loadMonth, loadDay, selected])
   );
 
-  const select = async (date: string) => {
+  // 選んだ日の予定は、selected が変わると上の useFocusEffect が読み直す（ここで読むと2回同時に作成に入るため）
+  const select = (date: string) => {
     setSelected(date);
-    await loadDay(date);
-    await loadMonth();
   };
 
   const changed = async () => {
