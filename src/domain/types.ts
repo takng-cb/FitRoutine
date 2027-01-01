@@ -34,10 +34,11 @@ export type RecorderKind = 'check' | 'session' | 'tally' | 'sets' | 'measure' | 
 /**
  * やり方の提示。
  * - form  フォーム図（動きをループ表示）
- * - tempo テンポ誘導（締める/緩める、インターバル）
+ * - tempo テンポ誘導（締める/緩める。ケーゲル）
+ * - timer 種目ごとの秒数で進むタイマー（ストレッチ）
  * - none  なし（ランニング、ゴルフ、生活の所作）
  */
-export type GuideKind = 'form' | 'tempo' | 'none';
+export type GuideKind = 'form' | 'tempo' | 'timer' | 'none';
 
 /**
  * 推移の見せ方。

@@ -63,7 +63,8 @@ export const PLAN_ACTIVITIES = {
     label: 'ストレッチ',
     plan: { schedulable: true, color: colors.accent, action: '記録する →' },
     recorder: { kind: 'session' },
-    guide: { kind: 'tempo' },
+    // 種目ごとの秒数で進むタイマー（2027-01-01 利用者の希望。src/domain/stretches.ts）
+    guide: { kind: 'timer' },
     trend: { kind: 'countdown' },
   },
   kegel: {

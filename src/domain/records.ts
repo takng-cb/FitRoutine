@@ -9,7 +9,10 @@ import { activityOf } from './activities';
  * 2027-01-01 利用者の指摘「ログとしても使うなら、今日のスケジュールの各項目を押したら記録できるべき」
  */
 export function recordRouteOf(item: PlanItem, date: string): Href | undefined {
-  switch (activityOf(item.kind).recorder.kind) {
+  const activity = activityOf(item.kind);
+  // やり方の提示を持つ活動は、その画面から始めて、終わったら記録する（ストレッチのタイマー）
+  if (activity.guide.kind === 'timer') return { pathname: '/stretch/[id]', params: { id: String(item.id) } };
+  switch (activity.recorder.kind) {
     case 'sets':
       // どのテンプレートをやるかは画面が決める（その日の記録、無ければ回す順番の次）
       return { pathname: '/workout/[date]', params: { date } };
