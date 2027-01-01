@@ -1,8 +1,10 @@
 # フォーム動画の生成プロンプト（Gemini 用・そのまま貼る版）
 
+見た目は**マネキン風**（顔・髪・服なし、つや消しの明るい灰色）。2027-01-01 利用者の判断。
+
 Guide `form`（筋トレのフォーム表示）に使う人物動画を、Gemini で作るための指示書。2027-01-01 作成。
 
-人物・場所・カメラ・守らせることの文は、全種目でまったく同じ文を使っている（同じ人物・同じ画角に見せるため）。変えるときは全種目そろえて変える。
+このファイルの本文は `build_prompts.py` 相当のスクリプトで組み立てている。人物・場所・カメラ・守らせることの文は全種目で同じ。
 
 ## 使うAI
 
@@ -28,7 +30,7 @@ Guide `form`（筋トレのフォーム表示）に使う人物動画を、Gemin
 ## 0. 基準の1枚
 
 ```
-Photorealistic full-body photo, front view, of a fit adult man in his 30s with short dark hair, wearing a plain royal-blue tank top, dark gray athletic shorts and white sneakers. No logos or text on the clothing. Standing upright, feet hip-width apart, arms relaxed at the sides, holding one dumbbell in each hand, palms facing the body, elbows slightly bent. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal.
+Photorealistic full-body photo, front view, of a smooth, featureless mannequin with realistic athletic human proportions and subtle muscle definition. Matte light-gray surface, no face, no hair, no clothing, no visible joints or seams. The hands have five fingers. Standing upright, feet hip-width apart, arms relaxed at the sides, holding one black dumbbell with a chrome handle in each hand, palms facing the body, elbows slightly bent. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal.
 ```
 
 ## 1. サイドレイズ（正面から）
@@ -36,7 +38,7 @@ Photorealistic full-body photo, front view, of a fit adult man in his 30s with s
 開始姿勢の静止画は不要（基準の1枚がそのまま開始姿勢）。**動画**は基準の1枚を添付して:
 
 ```
-Animate the attached image. The man performs two slow, controlled lateral raises. Each repetition: raise both arms out to the sides until the hands reach shoulder height (about 1 second), pause briefly, then lower slowly back to the sides (about 2 seconds). The elbows keep the same slight bend throughout. The arms never go above shoulder height. The shoulders stay down, with no shrugging. The torso stays completely still. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Anatomically correct body and hands. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+Animate the attached image. The mannequin performs two slow, controlled lateral raises. Each repetition: raise both arms out to the sides until the hands reach shoulder height (about 1 second), pause briefly, then lower slowly back to the sides (about 2 seconds). The elbows keep the same slight bend throughout. The arms never go above shoulder height. The shoulders stay down, with no shrugging. The torso stays completely still. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
 ```
 
 確認:
@@ -49,13 +51,13 @@ Animate the attached image. The man performs two slow, controlled lateral raises
 **開始姿勢**（基準の1枚を添付して）:
 
 ```
-Keep exactly the same man, clothes, background and lighting as the attached image. Change only the pose and camera angle: Side view from his left. He is lying on a black adjustable bench set to about 30 degrees incline, feet flat on the floor, back and hips on the bench. One dumbbell in each hand held just above the upper chest, palms facing forward, elbows pointing down and slightly out at about 45 to 60 degrees from the torso. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+Keep exactly the same mannequin, clothes, background and lighting as the attached image. Change only the pose and camera angle: Side view from its left. It is lying on a black adjustable bench set to about 30 degrees incline, feet flat on the floor, back and hips on the bench. One dumbbell in each hand held just above the upper chest, palms facing forward, elbows pointing down and slightly out at about 45 to 60 degrees from the torso. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
 ```
 
 **動画**（いま作った開始姿勢の静止画を添付して）:
 
 ```
-Animate the attached image. The man performs two slow, controlled incline dumbbell presses. Each repetition: press both dumbbells up until the arms are almost straight above the upper chest (about 1 second), then lower them slowly back to the upper chest (about 2 seconds). The back and hips stay on the bench. The wrists stay straight. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Anatomically correct body and hands. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+Animate the attached image. The mannequin performs two slow, controlled incline dumbbell presses. Each repetition: press both dumbbells up until the arms are almost straight above the upper chest (about 1 second), then lower them slowly back to the upper chest (about 2 seconds). The back and hips stay on the bench. The wrists stay straight. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
 ```
 
 確認:
@@ -69,13 +71,13 @@ Animate the attached image. The man performs two slow, controlled incline dumbbe
 **開始姿勢**（基準の1枚を添付して）:
 
 ```
-Keep exactly the same man, clothes, background and lighting as the attached image. Change only the pose and camera angle: Side view from his left. He is lying on his back along a black flat bench, feet flat on the floor. He holds one single dumbbell with both hands, palms cupping the inner side of the top weight plate, arms extended above the chest with a slight bend in the elbows. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+Keep exactly the same mannequin, clothes, background and lighting as the attached image. Change only the pose and camera angle: Side view from its left. It is lying on its back along a black flat bench, feet flat on the floor. It holds one single dumbbell with both hands, palms cupping the inner side of the top weight plate, arms extended above the chest with a slight bend in the elbows. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
 ```
 
 **動画**（いま作った開始姿勢の静止画を添付して）:
 
 ```
-Animate the attached image. The man performs two slow, controlled dumbbell pullovers. Each repetition: keeping the same slight elbow bend, lower the single dumbbell in an arc back behind the head until the upper arms are roughly in line with the torso (about 2 seconds), then bring it back over the chest along the same arc (about 1 second). The hips stay on the bench and the lower back does not arch strongly. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Anatomically correct body and hands. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+Animate the attached image. The mannequin performs two slow, controlled dumbbell pullovers. Each repetition: keeping the same slight elbow bend, lower the single dumbbell in an arc back behind the head until the upper arms are roughly in line with the torso (about 2 seconds), then bring it back over the chest along the same arc (about 1 second). The hips stay on the bench and the lower back does not arch strongly. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
 ```
 
 確認:
@@ -88,13 +90,13 @@ Animate the attached image. The man performs two slow, controlled dumbbell pullo
 **開始姿勢**（基準の1枚を添付して）:
 
 ```
-Keep exactly the same man, clothes, background and lighting as the attached image. Change only the pose and camera angle: Side view from his left. He is sitting upright on a black flat bench, feet flat on the floor, holding one single dumbbell with both hands directly overhead, arms fully extended, upper arms close to the head. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+Keep exactly the same mannequin, clothes, background and lighting as the attached image. Change only the pose and camera angle: Side view from its left. It is sitting upright on a black flat bench, feet flat on the floor, holding one single dumbbell with both hands directly overhead, arms fully extended, upper arms close to the head. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
 ```
 
 **動画**（いま作った開始姿勢の静止画を添付して）:
 
 ```
-Animate the attached image. The man performs two slow, controlled overhead triceps extensions. Each repetition: bending only at the elbows, lower the single dumbbell behind the head (about 2 seconds), then extend the arms straight up again (about 1 second). The upper arms stay vertical and close to the head, the elbows do not flare out, and the torso stays upright. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Anatomically correct body and hands. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+Animate the attached image. The mannequin performs two slow, controlled overhead triceps extensions. Each repetition: bending only at the elbows, lower the single dumbbell behind the head (about 2 seconds), then extend the arms straight up again (about 1 second). The upper arms stay vertical and close to the head, the elbows do not flare out, and the torso stays upright. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
 ```
 
 確認:
@@ -107,13 +109,13 @@ Animate the attached image. The man performs two slow, controlled overhead trice
 **開始姿勢**（基準の1枚を添付して）:
 
 ```
-Keep exactly the same man, clothes, background and lighting as the attached image. Change only the pose and camera angle: Side view from his right. His left knee and left hand rest on a black flat bench, right foot on the floor. His back is flat and roughly parallel to the floor. His right arm hangs straight down holding one dumbbell, palm facing the bench. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+Keep exactly the same mannequin, clothes, background and lighting as the attached image. Change only the pose and camera angle: Side view from its right. Its left knee and left hand rest on a black flat bench, right foot on the floor. Its back is flat and roughly parallel to the floor. Its right arm hangs straight down holding one dumbbell, palm facing the bench. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
 ```
 
 **動画**（いま作った開始姿勢の静止画を添付して）:
 
 ```
-Animate the attached image. The man performs two slow, controlled one-arm dumbbell rows with his right arm. Each repetition: pull the dumbbell up toward the right hip, the elbow moving back close to the body (about 1 second), pause briefly, then lower it slowly until the arm is straight (about 2 seconds). The back stays flat and the torso does not twist. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Anatomically correct body and hands. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+Animate the attached image. The mannequin performs two slow, controlled one-arm dumbbell rows with its right arm. Each repetition: pull the dumbbell up toward the right hip, the elbow moving back close to the body (about 1 second), pause briefly, then lower it slowly until the arm is straight (about 2 seconds). The back stays flat and the torso does not twist. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
 ```
 
 確認:
@@ -126,13 +128,13 @@ Animate the attached image. The man performs two slow, controlled one-arm dumbbe
 **開始姿勢**（基準の1枚を添付して）:
 
 ```
-Keep exactly the same man, clothes, background and lighting as the attached image. Change only the pose and camera angle: Front three-quarter view. He is standing tall, feet hip-width apart, one dumbbell in each hand, arms straight at the sides, palms facing forward. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+Keep exactly the same mannequin, clothes, background and lighting as the attached image. Change only the pose and camera angle: Front three-quarter view. It is standing tall, feet hip-width apart, one dumbbell in each hand, arms straight at the sides, palms facing forward. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
 ```
 
 **動画**（いま作った開始姿勢の静止画を添付して）:
 
 ```
-Animate the attached image. The man performs two slow, controlled dumbbell biceps curls with both arms. Each repetition: curl the dumbbells up toward the shoulders by bending only at the elbows (about 1 second), then lower them slowly to full extension (about 2 seconds). The elbows stay pinned at the sides. No leaning back and no swinging. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Anatomically correct body and hands. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+Animate the attached image. The mannequin performs two slow, controlled dumbbell biceps curls with both arms. Each repetition: curl the dumbbells up toward the shoulders by bending only at the elbows (about 1 second), then lower them slowly to full extension (about 2 seconds). The elbows stay pinned at the sides. No leaning back and no swinging. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
 ```
 
 確認:
@@ -145,13 +147,13 @@ Animate the attached image. The man performs two slow, controlled dumbbell bicep
 **開始姿勢**（基準の1枚を添付して）:
 
 ```
-Keep exactly the same man, clothes, background and lighting as the attached image. Change only the pose and camera angle: Front three-quarter view. He is standing tall, feet hip-width apart, one dumbbell in each hand, arms straight at the sides, palms facing each other (neutral grip). Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+Keep exactly the same mannequin, clothes, background and lighting as the attached image. Change only the pose and camera angle: Front three-quarter view. It is standing tall, feet hip-width apart, one dumbbell in each hand, arms straight at the sides, palms facing each other (neutral grip). Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
 ```
 
 **動画**（いま作った開始姿勢の静止画を添付して）:
 
 ```
-Animate the attached image. The man performs two slow, controlled hammer curls with both arms. Each repetition: keeping the palms facing each other the whole time, curl the dumbbells up toward the shoulders by bending only at the elbows (about 1 second), then lower them slowly to full extension (about 2 seconds). The elbows stay pinned at the sides. No leaning back and no swinging. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Anatomically correct body and hands. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+Animate the attached image. The mannequin performs two slow, controlled hammer curls with both arms. Each repetition: keeping the palms facing each other the whole time, curl the dumbbells up toward the shoulders by bending only at the elbows (about 1 second), then lower them slowly to full extension (about 2 seconds). The elbows stay pinned at the sides. No leaning back and no swinging. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. Each hand firmly grips the dumbbell with five fingers. The dumbbells never change size, merge with the hands, or float. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
 ```
 
 確認:
