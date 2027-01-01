@@ -19,6 +19,7 @@ import {
   getPlanItems,
   isConfirmed,
   toggleDone,
+  updateItemNotify,
   updateItemTime,
 } from '../../src/lib/plans';
 import { pickTime } from '../../src/lib/timePicker';
@@ -74,6 +75,11 @@ export default function TodayScreen() {
     const t = await pickTime(item.time);
     if (t === undefined) return;
     await updateItemTime(db, item.id, t);
+    await edited();
+  };
+
+  const onToggleNotify = async (item: PlanItem) => {
+    await updateItemNotify(db, item.id, !item.notify);
     await edited();
   };
 
@@ -152,6 +158,7 @@ export default function TodayScreen() {
             onToggle={() => onToggle(item)}
             onPressTime={() => onPressTime(item)}
             onLongPress={() => onLongPress(item)}
+            onToggleNotify={() => onToggleNotify(item)}
             action={opensRecorder ? activity.plan.action : undefined}
             onPress={
               opensRecorder
@@ -169,7 +176,7 @@ export default function TodayScreen() {
       <Pressable onPress={() => setAdding(true)} style={styles.add} accessibilityRole="button">
         <Text style={styles.addText}>＋ 予定を追加</Text>
       </Pressable>
-      <Text style={styles.editHint}>時刻を押すと変更、行を長押しすると予定から外せます</Text>
+      <Text style={styles.editHint}>時刻を押すと変更、ベルで通知のオン／オフ、行を長押しすると予定から外せます</Text>
 
       {items.length > 0 && doneCount === 0 && (
         <View style={styles.hint}>

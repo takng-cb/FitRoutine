@@ -14,6 +14,7 @@ import {
   applyPreset,
   deleteItem,
   ensurePlan,
+  updateItemNotify,
   updateItemTime,
 } from '../../src/lib/plans';
 import { pickTime } from '../../src/lib/timePicker';
@@ -68,6 +69,12 @@ export default function TomorrowScreen() {
     setConfirmed(false);
   };
 
+  const onToggleNotify = async (item: PlanItem) => {
+    await updateItemNotify(db, item.id, !item.notify);
+    setItems(await afterEdit(db, date));
+    setConfirmed(false);
+  };
+
   const onAdd = async (tpl: TemplateItem) => {
     await addItem(db, date, tpl);
     setAdding(false);
@@ -106,6 +113,7 @@ export default function TomorrowScreen() {
           item={item}
           onDelete={() => onDelete(item)}
           onPressTime={() => onPressTime(item)}
+          onToggleNotify={() => onToggleNotify(item)}
         />
       ))}
 
@@ -114,7 +122,7 @@ export default function TomorrowScreen() {
       <Pressable onPress={() => setAdding(true)} style={styles.add} accessibilityRole="button">
         <Text style={styles.addText}>＋ 予定を追加</Text>
       </Pressable>
-      <Text style={styles.editHint}>時刻を押すと変更できます</Text>
+      <Text style={styles.editHint}>時刻を押すと変更、ベルで通知のオン／オフ</Text>
 
       <Pressable
         onPress={onConfirm}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { colors, radius, spacing } from '../constants/theme';
 import { SCHEDULABLE_ACTIVITIES } from '../domain/activities';
 import { pickTime } from '../lib/timePicker';
@@ -26,6 +26,7 @@ export function AddItemModal({ visible, onClose, onAdd }: Props) {
   const [kind, setKind] = useState<ItemKind>(SCHEDULABLE_ACTIVITIES[0].kind);
   const [workoutDay, setWorkoutDay] = useState<WorkoutDay>('push');
   const [time, setTime] = useState<string | null>(null);
+  const [notify, setNotify] = useState(true);
   const [label, setLabel] = useState('');
   const [labelEdited, setLabelEdited] = useState(false);
 
@@ -48,6 +49,7 @@ export function AddItemModal({ visible, onClose, onAdd }: Props) {
       setKind(SCHEDULABLE_ACTIVITIES[0].kind);
       setWorkoutDay('push');
       setTime(null);
+      setNotify(true);
       setLabelEdited(false);
     }
   }, [visible]);
@@ -64,8 +66,8 @@ export function AddItemModal({ visible, onClose, onAdd }: Props) {
       kind,
       label: name,
       workoutDay: needsWorkoutDay ? workoutDay : undefined,
-      // 時刻がある項目だけ通知する（テンプレートと同じ扱い）
-      notify: time !== null,
+      // 時刻が無い項目は通知できない
+      notify: time !== null && notify,
     });
   };
 
@@ -124,9 +126,19 @@ export function AddItemModal({ visible, onClose, onAdd }: Props) {
                 </Pressable>
               )}
             </View>
-            <Text style={styles.note}>
-              {time !== null ? 'この時刻に通知します' : '時間未定の項目は通知しません'}
-            </Text>
+            {time !== null ? (
+              <View style={styles.notifyRow}>
+                <Text style={styles.notifyLabel}>この時刻に通知する</Text>
+                <Switch
+                  value={notify}
+                  onValueChange={setNotify}
+                  trackColor={{ true: colors.accent, false: colors.border }}
+                  accessibilityLabel="この時刻に通知する"
+                />
+              </View>
+            ) : (
+              <Text style={styles.note}>時間未定の項目は通知しません</Text>
+            )}
 
             <Text style={styles.section}>名前</Text>
             <TextInput
@@ -194,6 +206,13 @@ const styles = StyleSheet.create({
   timeText: { color: colors.text, fontSize: 20, fontWeight: '700' },
   link: { color: colors.accent, fontSize: 13 },
   note: { color: colors.textDim, fontSize: 12, marginTop: spacing.sm },
+  notifyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+  },
+  notifyLabel: { color: colors.text, fontSize: 14 },
   input: {
     backgroundColor: colors.cardAlt,
     borderRadius: radius.sm,
