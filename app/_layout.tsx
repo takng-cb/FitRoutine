@@ -43,6 +43,7 @@ export default function RootLayout() {
             <Stack.Screen name="meal/foods" options={{ title: 'よく食べるもの' }} />
             <Stack.Screen name="record/[id]" options={{ title: '記録' }} />
             <Stack.Screen name="settings" options={{ title: '設定' }} />
+            <Stack.Screen name="day-templates" options={{ title: '曜日ごとの予定' }} />
             <Stack.Screen name="stretch/[id]" options={{ title: 'ストレッチ' }} />
             <Stack.Screen name="kegel/[id]" options={{ title: 'ケーゲル' }} />
           </Stack>

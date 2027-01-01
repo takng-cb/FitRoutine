@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
@@ -22,6 +22,7 @@ import type { PlanItem, TemplateItem } from '../../src/types';
 
 export default function TomorrowScreen() {
   const db = useSQLiteContext();
+  const router = useRouter();
   const date = useDateKey(1);
   const [items, setItems] = useState<PlanItem[]>([]);
   const [preset, setPreset] = useState<string>('normal');
@@ -94,6 +95,9 @@ export default function TomorrowScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.date}>{formatDateJa(date)}</Text>
       <Text style={styles.sub}>プリセットを選ぶと予定を丸ごと差し替えます</Text>
+      <Pressable onPress={() => router.push('/day-templates')} hitSlop={8} accessibilityRole="button">
+        <Text style={styles.templateLink}>曜日ごとの標準の予定を編集 ›</Text>
+      </Pressable>
 
       <View style={styles.presets}>
         {PRESETS.map((p) => (
@@ -140,6 +144,7 @@ export default function TomorrowScreen() {
 }
 
 const styles = StyleSheet.create({
+  templateLink: { color: colors.accent, fontSize: 13, marginTop: 6, marginBottom: 4 },
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   date: { color: colors.text, fontSize: 22, fontWeight: '700' },

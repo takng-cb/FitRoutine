@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { PRESET_BY_ID, TEMPLATES } from '../constants/schedule';
+import { PRESET_BY_ID } from '../constants/schedule';
+import { dayTemplateItems } from './dayTemplates';
 import type { PlanItem, TemplateItem } from '../types';
 import { dowOf } from './date';
 
@@ -49,7 +50,7 @@ export async function ensurePlan(db: SQLiteDatabase, date: string): Promise<Plan
         'SELECT date FROM daily_plans WHERE date = ?',
         [date]
       );
-      if (!existing) await writePlan(db, date, null, templateItemsFor(date));
+      if (!existing) await writePlan(db, date, null, await templateItemsFor(db, date));
     })().finally(() => creating.delete(date));
     creating.set(date, job);
   }
@@ -74,15 +75,15 @@ export async function applyPreset(
 ): Promise<PlanItem[]> {
   const preset = PRESET_BY_ID[presetId];
   const items =
-    !preset || preset.items.length === 0 ? templateItemsFor(date) : preset.items;
+    !preset || preset.items.length === 0 ? await templateItemsFor(db, date) : preset.items;
 
   await writePlan(db, date, presetId === 'normal' ? null : presetId, items);
   return getPlanItems(db, date);
 }
 
-function templateItemsFor(date: string): TemplateItem[] {
-  const dow = dowOf(date);
-  return TEMPLATES.find((t) => t.dow === dow)?.items ?? [];
+/** その日の曜日の標準の予定（day_templates。アプリの「曜日ごとの予定」で直せる） */
+async function templateItemsFor(db: SQLiteDatabase, date: string): Promise<TemplateItem[]> {
+  return dayTemplateItems(db, dowOf(date));
 }
 
 async function writePlan(

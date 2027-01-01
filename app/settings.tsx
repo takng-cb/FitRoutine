@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -38,6 +38,7 @@ const ROWS: { label: string; unit: string; min: Field; max: Field }[] = [
  */
 export default function SettingsScreen() {
   const db = useSQLiteContext();
+  const router = useRouter();
   const [profile, setP] = useState<Profile | null>(null);
   const [weight, setWeight] = useState<number | null>(null);
   const [target, setT] = useState<Record<Field, string> | null>(null);
@@ -93,6 +94,11 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Pressable onPress={() => router.push('/day-templates')} style={styles.navRow} accessibilityRole="button">
+        <Text style={styles.navText}>曜日ごとの予定を編集</Text>
+        <Text style={styles.navArrow}>›</Text>
+      </Pressable>
+
       <Text style={styles.section}>体の情報</Text>
       <View style={styles.card}>
         <View style={styles.row2}>
@@ -324,6 +330,17 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xl * 2 },
   section: { color: colors.textDim, fontSize: font.small, marginTop: spacing.lg, marginBottom: spacing.sm },
+  navRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 52,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    marginTop: spacing.sm,
+  },
+  navText: { flex: 1, color: colors.text, fontSize: font.body },
+  navArrow: { color: colors.muted, fontSize: 20 },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg },
   row2: { flexDirection: 'row', gap: spacing.md },
   fieldLabel: { color: colors.textDim, fontSize: font.tiny, marginTop: spacing.md, marginBottom: 4 },

@@ -3,7 +3,7 @@
  * user_version を見て差分だけ適用する。
  */
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -190,5 +190,24 @@ export const MIGRATIONS: Record<number, string> = {
     WHERE d.date >= date('now', 'localtime')
       AND EXISTS (SELECT 1 FROM plan_items r WHERE r.date = d.date AND r.kind = 'routine')
       AND NOT EXISTS (SELECT 1 FROM plan_items p WHERE p.date = d.date AND p.kind = 'weigh');
+  `,
+  /**
+   * 曜日ごとの標準の予定をアプリで直せるようにする（2027-01-01 利用者の希望。以前は src/constants/schedule.ts に固定）。
+   * 中身は初回に schedule.ts の TEMPLATES から入れる（src/lib/dayTemplates.ts の ensureDayTemplates）。
+   * 直した内容は、これから作られる日から効く（すでに作られた日の予定は変えない）
+   */
+  9: `
+    CREATE TABLE IF NOT EXISTS day_templates (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      dow         INTEGER NOT NULL,
+      time        TEXT,
+      kind        TEXT NOT NULL,
+      label       TEXT NOT NULL,
+      workout_day TEXT,
+      meal_slot   TEXT,
+      notify      INTEGER NOT NULL DEFAULT 1,
+      position    INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_day_templates_dow ON day_templates(dow);
   `,
 };
