@@ -13,7 +13,9 @@ import {
   type Profile,
   type Sex,
   bmrOf,
+  getGemUrl,
   getProfile,
+  setGemUrl,
   getTarget,
   setProfile,
   setTarget,
@@ -37,9 +39,11 @@ export default function SettingsScreen() {
   const [profile, setP] = useState<Profile | null>(null);
   const [weight, setWeight] = useState<number | null>(null);
   const [target, setT] = useState<Record<Field, string> | null>(null);
+  const [gemUrl, setGem] = useState('');
 
   const load = useCallback(async () => {
     setP(await getProfile(db));
+    setGem(await getGemUrl(db));
     const w = await db.getFirstAsync<{ weight: number }>(
       'SELECT weight FROM body_logs WHERE weight IS NOT NULL ORDER BY date DESC LIMIT 1'
     );
@@ -175,6 +179,39 @@ export default function SettingsScreen() {
         </Pressable>
         <Pressable onPress={() => apply(DEFAULT_TARGET)} hitSlop={8} accessibilityRole="button">
           <Text style={styles.link}>最初の値（1,950〜2,050 kcal）に戻す</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.section}>食事の写真を送る Gem</Text>
+      <View style={styles.card}>
+        <Text style={styles.note}>
+          Gemini で Gem を開き、「共有」でリンクをコピーして貼り付けます。食事の画面の「写真から」に「Gem を開く」ボタンが出ます
+        </Text>
+        <TextInput
+          value={gemUrl}
+          onChangeText={setGem}
+          placeholder="https://gemini.google.com/gem/..."
+          placeholderTextColor={colors.muted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          style={[styles.input, { textAlign: 'left', marginTop: spacing.sm }]}
+          accessibilityLabel="Gem のリンク"
+        />
+        <Pressable
+          onPress={async () => {
+            const url = gemUrl.trim();
+            if (url && !/^https:\/\//.test(url)) {
+              Alert.alert('https:// で始まるリンクを貼ってください');
+              return;
+            }
+            await setGemUrl(db, url);
+            Alert.alert(url ? 'Gem のリンクを保存しました' : 'Gem のリンクを消しました');
+          }}
+          style={styles.primary}
+          accessibilityRole="button"
+        >
+          <Text style={styles.primaryText}>リンクを保存</Text>
         </Pressable>
       </View>
     </ScrollView>
