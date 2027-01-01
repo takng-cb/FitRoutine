@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { useFocusEffect } from 'expo-router';
 import { PlanRow } from '../../src/components/PlanRow';
 import { colors, radius, spacing } from '../../src/constants/theme';
+import { activityOf } from '../../src/domain/activities';
 import { formatDateJa, today } from '../../src/lib/date';
 import { cancelItem, rescheduleDay } from '../../src/lib/notifications';
 import { currentStreak, ensurePlan, getPlanItems, toggleDone } from '../../src/lib/plans';
@@ -76,23 +77,28 @@ export default function TodayScreen() {
         <Text style={styles.empty}>今日の予定はありません。「明日」タブから組めます。</Text>
       )}
 
-      {items.map((item) => (
-        <PlanRow
-          key={item.id}
-          item={item}
-          onToggle={() => onToggle(item)}
-          action={item.kind === 'gym' ? '記録する →' : undefined}
-          onPress={
-            item.kind === 'gym'
-              ? () =>
-                  router.push({
-                    pathname: '/workout/[date]',
-                    params: { date, day: item.workoutDay ?? 'push' },
-                  })
-              : undefined
-          }
-        />
-      ))}
+      {items.map((item) => {
+        const activity = activityOf(item.kind);
+        // 記録画面を持つのは今のところ sets（筋トレ）だけ
+        const opensRecorder = activity.recorder.kind === 'sets';
+        return (
+          <PlanRow
+            key={item.id}
+            item={item}
+            onToggle={() => onToggle(item)}
+            action={opensRecorder ? activity.plan.action : undefined}
+            onPress={
+              opensRecorder
+                ? () =>
+                    router.push({
+                      pathname: '/workout/[date]',
+                      params: { date, day: item.workoutDay ?? 'push' },
+                    })
+                : undefined
+            }
+          />
+        );
+      })}
 
       {items.length > 0 && doneCount === 0 && (
         <View style={styles.hint}>
