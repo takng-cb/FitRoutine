@@ -6,8 +6,9 @@
 
 ## 現在地
 
-Phase 1 の雛形まで実装済み。型チェックとAndroidバンドル（`npx expo export`）は通過確認済み。
-まだ実機でもエミュレータでも起動していない。**動作確認が次の一歩**。
+**2027-01-01 に実機（Pixel）で起動を確認した**。development ビルドの APK を入れ、PC の開発サーバーに
+つないで、3つのタブ（今日／明日／記録）が開くところまで。各機能（追加・時刻変更・通知・グラフ・フォーム動画など）の
+実機での確認はまだ。**次は機能ごとの実機確認**。
 
 ## 技術構成
 
@@ -231,6 +232,19 @@ npx expo start --dev-client                      # 端末はこの dev サーバ
 `development` プロファイルは `developmentClient: true` なので、
 `expo-dev-client` が依存に入っていることが前提（入っていないと、ビルドは通るが
 `--dev-client` で接続できない APK が出る）。
+
+### 実際にやった手順（2027-01-01、Windows の PC で）
+
+- Expo アカウントは `taknog`。プロジェクトは `@taknog/fitroutine`（`app.json` の `extra.eas.projectId`）。
+  Android の署名の鍵は Expo のサーバーにある（初回ビルドで自動生成）
+- eas-cli は全体に入れず `npx eas-cli@latest …` で呼んでいる。ログインはブラウザで許可する方式
+- 初回ビルドは約19分（無料プランの待ち行列を含む）
+- PC はスマホのテザリング（`Pixel_1747`）につないでいる。Windows がこのネットワークを「パブリック」と判断して
+  開発サーバーへの接続を止めていたので、**プライベートに変更し、ファイアウォールでプライベートの TCP 8081 だけ許可**した
+  （規則名 `Expo dev server 8081`）。別のネットワークでつながらないときは、まずここを見る
+- 開発サーバーは利用者が PowerShell で `npx expo start --dev-client` を起動したままにする。スマホは FitRoutine で QR を読む
+- 今の APK は開発用なので、**PC の開発サーバーが動いていないとアプリは開かない**。普段使いにするときは
+  `preview` プロファイルで中身入りの APK を作る（同じアプリとして上書きされる）
 
 **注意**: 一部の実行環境では `api.expo.dev` がブロックされており、`npx expo install --fix` と
 `eas build` が動かない。その場合は `node_modules/expo/bundledNativeModules.json` を読んで
