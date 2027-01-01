@@ -8,7 +8,7 @@ import { PRESETS } from '../../src/constants/schedule';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { formatDateJa } from '../../src/lib/date';
 import { useDateKey } from '../../src/lib/useDateKey';
-import { afterEdit, clearAfterReplace, confirmAndSchedule } from '../../src/lib/planEdits';
+import { afterEdit, clearAfterReplace, confirmAndSchedule, ensureSafety } from '../../src/lib/planEdits';
 import {
   addItem,
   applyPreset,
@@ -37,6 +37,8 @@ export default function TomorrowScreen() {
     );
     setPreset(row?.preset_id ?? 'normal');
     setConfirmed(row?.confirmed === 1);
+    // 確定忘れの保険（未確定なら、次の1件だけ通知）
+    await ensureSafety(db, date);
   }, [db, date]);
 
   useFocusEffect(
@@ -48,7 +50,7 @@ export default function TomorrowScreen() {
   const onPreset = async (id: string) => {
     const list = await applyPreset(db, date, id);
     // 差し替えると未確定に戻るので、古い項目の通知を取り消す
-    await clearAfterReplace(date);
+    await clearAfterReplace(db, date);
     setItems(list);
     setPreset(id);
     setConfirmed(false);

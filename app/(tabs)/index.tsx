@@ -10,10 +10,17 @@ import { activityOf } from '../../src/domain/activities';
 import { addDays, formatDateJa } from '../../src/lib/date';
 import { useDateKey } from '../../src/lib/useDateKey';
 import { cancelItem, rescheduleDay } from '../../src/lib/notifications';
-import { afterEdit, chainMessage, confirmAndSchedule, refreshMessages } from '../../src/lib/planEdits';
+import {
+  type HabitProgress,
+  MINIMUM_LINE,
+  doneDayCount,
+  habitMessage,
+  isComebackDay,
+  progressOf,
+} from '../../src/lib/habit';
+import { afterEdit, confirmAndSchedule, ensureSafety, refreshMessages } from '../../src/lib/planEdits';
 import {
   addItem,
-  currentStreak,
   deleteItem,
   ensurePlan,
   getPlanItems,
@@ -30,17 +37,29 @@ export default function TodayScreen() {
   const router = useRouter();
   const date = useDateKey(0);
   const [items, setItems] = useState<PlanItem[]>([]);
-  const [streak, setStreak] = useState(0);
+  const [progress, setProgress] = useState<HabitProgress>(progressOf(0));
+  const [comeback, setComeback] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
+  /** 習慣化カウントダウンと、休んだ翌日かどうかを読み直す */
+  const refreshHabit = useCallback(async () => {
+    setProgress(progressOf(await doneDayCount(db, date, true)));
+    setComeback(await isComebackDay(db, date));
+  }, [db, date]);
+
   const load = useCallback(async () => {
     const list = await ensurePlan(db, date);
     setItems(list);
-    setStreak(await currentStreak(db, date));
+    await refreshHabit();
     setConfirmed(await isConfirmed(db, date));
-  }, [db, date]);
+    // 確定忘れの保険。明日の予定がまだ無ければ作ってから、今日と明日の分を用意する
+    const tomorrow = addDays(date, 1);
+    await ensurePlan(db, tomorrow);
+    await ensureSafety(db, date);
+    await ensureSafety(db, tomorrow);
+  }, [db, date, refreshHabit]);
 
   useEffect(() => {
     load();
@@ -58,17 +77,19 @@ export default function TodayScreen() {
     if (next) await cancelItem(date, item.id);
     const list = await getPlanItems(db, date);
     setItems(list);
-    setStreak(await currentStreak(db, date));
+    await refreshHabit();
     // 完了を取り消したら、その項目の通知を戻す（確定済みの日だけ。未確定の日は通知を持たない）
-    if (!next && confirmed) await rescheduleDay(date, list, await chainMessage(db, date));
-    // 今日の完了が変わると「明日で連続何日目か」が変わるので、明日の通知の2行目を更新
+    if (!next && confirmed) await rescheduleDay(date, list, await habitMessage(db, date));
+    // 未確定の日は、保険の1件を次の未完了の項目に付け替える
+    await ensureSafety(db, date);
+    // 今日の完了が変わると明日の「あと◯回」が変わるので、明日の通知の2行目を更新
     await refreshMessages(db, addDays(date, 1));
   };
 
   const edited = async () => {
     setItems(await afterEdit(db, date));
     setConfirmed(false);
-    setStreak(await currentStreak(db, date));
+    await refreshHabit();
   };
 
   const onPressTime = async (item: PlanItem) => {
@@ -110,6 +131,8 @@ export default function TodayScreen() {
   };
 
   const doneCount = items.filter((i) => i.done).length;
+  // 今日やったことで、ちょうど段階をクリアしたか
+  const clearedToday = progress.justCleared && doneCount > 0;
 
   return (
     <ScrollView
@@ -133,9 +156,31 @@ export default function TodayScreen() {
           <Text style={styles.badge}>
             {doneCount}/{items.length} 完了
           </Text>
-          {streak > 0 && <Text style={[styles.badge, styles.streak]}>連続 {streak}日</Text>}
+          <Text style={[styles.badge, styles.countdown]}>
+            {clearedToday
+              ? `第${progress.stage - 1}段階クリア！`
+              : `習慣化まで あと${progress.remaining}回（第${progress.stage}段階）`}
+          </Text>
         </View>
       </View>
+
+      {comeback && doneCount === 0 && (
+        <View style={styles.comeback}>
+          <Text style={styles.comebackTitle}>昨日はお休みでした。今日はこれだけでいい</Text>
+          <Text style={styles.comebackBody}>{MINIMUM_LINE}。これで1回に数えます。</Text>
+        </View>
+      )}
+
+      {comeback && doneCount > 0 && (
+        <View style={[styles.comeback, styles.welcome]}>
+          <Text style={styles.comebackTitle}>おかえり。1回休んでも大丈夫</Text>
+          <Text style={styles.comebackBody}>
+            {clearedToday
+              ? `第${progress.stage - 1}段階クリア。次は第${progress.stage}段階、あと${progress.remaining}回`
+              : `習慣化まで あと${progress.remaining}回`}
+          </Text>
+        </View>
+      )}
 
       {!confirmed && items.some((i) => i.notify && i.time && !i.done) && (
         <Pressable onPress={onConfirm} style={styles.confirmBar} accessibilityRole="button">
@@ -178,10 +223,10 @@ export default function TodayScreen() {
       </Pressable>
       <Text style={styles.editHint}>時刻を押すと変更、ベルで通知のオン／オフ、行を長押しすると予定から外せます</Text>
 
-      {items.length > 0 && doneCount === 0 && (
+      {items.length > 0 && doneCount === 0 && !comeback && (
         <View style={styles.hint}>
           <Text style={styles.hintText}>
-            何もできなかった日は、就寝前にフィットボクシング10分で連鎖を保つ。
+            何もできなかった日は、{MINIMUM_LINE}。それで1回に数えます。
           </Text>
         </View>
       )}
@@ -205,7 +250,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     overflow: 'hidden',
   },
-  streak: { color: colors.done },
+  countdown: { color: colors.done },
+  comeback: {
+    backgroundColor: colors.cardAlt,
+    borderRadius: radius.md,
+    borderLeftWidth: 0,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    gap: spacing.xs,
+  },
+  welcome: { backgroundColor: '#14301f' },
+  comebackTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  comebackBody: { color: colors.text, fontSize: 14, lineHeight: 20 },
   empty: { color: colors.textDim, marginTop: spacing.lg },
   hint: {
     marginTop: spacing.lg,

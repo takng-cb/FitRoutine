@@ -26,7 +26,7 @@ export const PLAN_ACTIVITIES = {
     plan: { schedulable: true, color: colors.textDim },
     recorder: { kind: 'check' },
     guide: { kind: 'none' },
-    trend: { kind: 'streak' },
+    trend: { kind: 'countdown' },
   },
   plan: {
     id: 'plan',
@@ -35,7 +35,7 @@ export const PLAN_ACTIVITIES = {
     plan: { schedulable: true, color: colors.warn },
     recorder: { kind: 'check' },
     guide: { kind: 'none' },
-    trend: { kind: 'streak' },
+    trend: { kind: 'countdown' },
   },
   fitbox: {
     id: 'fitbox',
@@ -45,7 +45,7 @@ export const PLAN_ACTIVITIES = {
     recorder: { kind: 'check' },
     // ゲーム側が動きを見せるので、アプリでは出さない
     guide: { kind: 'none' },
-    trend: { kind: 'streak' },
+    trend: { kind: 'countdown' },
   },
   gym: {
     id: 'gym',
@@ -63,7 +63,7 @@ export const PLAN_ACTIVITIES = {
     plan: { schedulable: true, color: colors.accent },
     recorder: { kind: 'check' },
     guide: { kind: 'tempo' },
-    trend: { kind: 'streak' },
+    trend: { kind: 'countdown' },
   },
   kegel: {
     id: 'kegel',
@@ -73,7 +73,7 @@ export const PLAN_ACTIVITIES = {
     recorder: { kind: 'tally' },
     // 動きが外から見えないので、図ではなくテンポで誘導する
     guide: { kind: 'tempo' },
-    trend: { kind: 'streak' },
+    trend: { kind: 'countdown' },
   },
   other: {
     id: 'other',

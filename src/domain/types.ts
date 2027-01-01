@@ -40,12 +40,12 @@ export type GuideKind = 'form' | 'tempo' | 'none';
 
 /**
  * 推移の見せ方。
- * - streak 連続日数
- * - line   折れ線（＋7日移動平均）
- * - volume 総重量・推定1RM
- * - none   なし
+ * - countdown 習慣化カウントダウン（やった日だけ減る「あと◯回」。src/lib/habit.ts）
+ * - line      折れ線（＋7日移動平均）
+ * - volume    総重量・推定1RM
+ * - none      なし
  */
-export type TrendKind = 'streak' | 'line' | 'volume' | 'none';
+export type TrendKind = 'countdown' | 'line' | 'volume' | 'none';
 
 export interface PlanSpec {
   /** 予定に並べられるか。false はライフログなど、予定に載らず記録だけするもの */
