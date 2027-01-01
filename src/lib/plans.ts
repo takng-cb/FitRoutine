@@ -10,6 +10,7 @@ type PlanItemRow = {
   kind: string;
   label: string;
   workout_day: string | null;
+  meal_slot: string | null;
   notify: number;
   done: number;
   done_at: string | null;
@@ -24,6 +25,7 @@ function toPlanItem(r: PlanItemRow): PlanItem {
     kind: r.kind as PlanItem['kind'],
     label: r.label,
     workoutDay: r.workout_day as PlanItem['workoutDay'],
+    mealSlot: r.meal_slot as PlanItem['mealSlot'],
     notify: r.notify === 1,
     done: r.done === 1,
     doneAt: r.done_at,
@@ -91,9 +93,9 @@ async function writePlan(
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       await db.runAsync(
-        `INSERT INTO plan_items (date, time, kind, label, workout_day, notify, position)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [date, it.time, it.kind, it.label, it.workoutDay ?? null, it.notify ? 1 : 0, i]
+        `INSERT INTO plan_items (date, time, kind, label, workout_day, meal_slot, notify, position)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [date, it.time, it.kind, it.label, it.workoutDay ?? null, it.mealSlot ?? null, it.notify ? 1 : 0, i]
       );
     }
   });
@@ -121,9 +123,18 @@ export async function addItem(
     [date]
   );
   await db.runAsync(
-    `INSERT INTO plan_items (date, time, kind, label, workout_day, notify, position)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [date, item.time, item.kind, item.label, item.workoutDay ?? null, item.notify ? 1 : 0, (max?.m ?? 0) + 1]
+    `INSERT INTO plan_items (date, time, kind, label, workout_day, meal_slot, notify, position)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      date,
+      item.time,
+      item.kind,
+      item.label,
+      item.workoutDay ?? null,
+      item.mealSlot ?? null,
+      item.notify ? 1 : 0,
+      (max?.m ?? 0) + 1,
+    ]
   );
 }
 

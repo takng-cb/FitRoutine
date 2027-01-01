@@ -4,7 +4,7 @@ import { BodySection } from '../../src/components/logs/BodySection';
 import { GymSection } from '../../src/components/logs/GymSection';
 import { MealSection } from '../../src/components/logs/MealSection';
 import { colors, radius, spacing } from '../../src/constants/theme';
-import { LOG_ACTIVITIES, PLAN_ACTIVITIES } from '../../src/domain/activities';
+import { PLAN_ACTIVITIES } from '../../src/domain/activities';
 import { useDateKey } from '../../src/lib/useDateKey';
 
 /** 記録の形が sets（セットの列）の活動。ジムの欄の名前に使う */
@@ -17,7 +17,7 @@ const SETS_ACTIVITY = Object.values(PLAN_ACTIVITIES).find((a) => a.recorder.kind
 type SectionId = 'body' | 'meal' | 'gym';
 const SECTIONS: { id: SectionId; label: string }[] = [
   { id: 'body', label: 'からだ' },
-  { id: 'meal', label: LOG_ACTIVITIES.meal.label },
+  { id: 'meal', label: PLAN_ACTIVITIES.meal.label },
   ...(SETS_ACTIVITY ? [{ id: 'gym' as const, label: SETS_ACTIVITY.label }] : []),
 ];
 

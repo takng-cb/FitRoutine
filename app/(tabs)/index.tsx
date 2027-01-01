@@ -7,6 +7,7 @@ import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { activityOf } from '../../src/domain/activities';
+import { recordRouteOf } from '../../src/domain/records';
 import { addDays, formatDateJa } from '../../src/lib/date';
 import { useDateKey } from '../../src/lib/useDateKey';
 import { cancelItem, rescheduleDay } from '../../src/lib/notifications';
@@ -251,9 +252,8 @@ export default function TodayScreen() {
       )}
 
       {items.map((item) => {
-        const activity = activityOf(item.kind);
-        // 記録画面を持つのは今のところ sets（筋トレ）だけ
-        const opensRecorder = activity.recorder.kind === 'sets';
+        // 記録画面を持つ活動（筋トレ、食事）は、行を押すとその記録画面が開く
+        const route = recordRouteOf(item, date);
         return (
           <PlanRow
             key={item.id}
@@ -262,16 +262,8 @@ export default function TodayScreen() {
             onPressTime={() => onPressTime(item)}
             onLongPress={() => onLongPress(item)}
             onToggleNotify={() => onToggleNotify(item)}
-            action={opensRecorder ? activity.plan.action : undefined}
-            onPress={
-              opensRecorder
-                ? () =>
-                    router.push({
-                      pathname: '/workout/[date]',
-                      params: { date, day: item.workoutDay ?? 'push' },
-                    })
-                : undefined
-            }
+            action={route ? activityOf(item.kind).plan.action : undefined}
+            onPress={route ? () => router.push(route) : undefined}
           />
         );
       })}

@@ -3,7 +3,7 @@
  * user_version を見て差分だけ適用する。
  */
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -81,5 +81,26 @@ export const MIGRATIONS: Record<number, string> = {
    */
   2: `
     ALTER TABLE daily_plans ADD COLUMN self_done INTEGER;
+  `,
+  /**
+   * 食事を予定の項目にする（2027-01-01 利用者の指摘「記録欄から入力するのが微妙。予定の各項目を押したら記録できるべき」）。
+   * meal_slot は食事項目の区分（breakfast / lunch / dinner / snack）。
+   * すでに作られている今日以降の予定にも、朝食・昼食・夕食を足す（通知はなし）。夕食は、時刻のあるジムの日は 21:30、それ以外は 20:15
+   */
+  3: `
+    ALTER TABLE plan_items ADD COLUMN meal_slot TEXT;
+    WITH targets AS MATERIALIZED (
+      SELECT d.date,
+             EXISTS (SELECT 1 FROM plan_items g WHERE g.date = d.date AND g.kind = 'gym' AND g.time IS NOT NULL) AS gym
+      FROM daily_plans d
+      WHERE d.date >= date('now', 'localtime')
+        AND NOT EXISTS (SELECT 1 FROM plan_items p WHERE p.date = d.date AND p.kind = 'meal')
+    )
+    INSERT INTO plan_items (date, time, kind, label, notify, position, meal_slot)
+    SELECT date, '08:20', 'meal', '朝食', 0, 100, 'breakfast' FROM targets
+    UNION ALL
+    SELECT date, '12:00', 'meal', '昼食', 0, 101, 'lunch' FROM targets
+    UNION ALL
+    SELECT date, CASE WHEN gym THEN '21:30' ELSE '20:15' END, 'meal', '夕食', 0, 102, 'dinner' FROM targets;
   `,
 };
