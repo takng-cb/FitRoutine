@@ -6,6 +6,7 @@ import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
+import { GearIcon } from '../../src/components/TabIcons';
 import { colors, font, radius, spacing, tint } from '../../src/constants/theme';
 import { recordRouteOf } from '../../src/domain/records';
 import { logSummary, logsOfDate } from '../../src/lib/activityLogs';
@@ -39,7 +40,8 @@ import {
   updateItemTime,
 } from '../../src/lib/plans';
 import { pickTime } from '../../src/lib/timePicker';
-import { NUTRITION_TARGET, type PlanItem, type TemplateItem } from '../../src/types';
+import { useNutritionTarget } from '../../src/lib/settings';
+import type { PlanItem, TemplateItem } from '../../src/types';
 
 /** 予定を時刻で朝・昼・夜に分ける（画面案 v2）。時刻の無い項目は最後の「時間未定」 */
 const SECTIONS: { label: string; test: (t: string | null) => boolean }[] = [
@@ -63,6 +65,7 @@ export default function TodayScreen() {
   const [adding, setAdding] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const insets = useSafeAreaInsets();
+  const target = useNutritionTarget();
   // 行の右に出す今の状態（食事は区分ごとの kcal、筋トレは何種目記録したか）と、今日の食事の合計
   const [metaById, setMetaById] = useState<Record<number, string>>({});
   const [dayKcal, setDayKcal] = useState(0);
@@ -219,9 +222,20 @@ export default function TodayScreen() {
         />
       }
     >
-      <Text style={styles.date}>
-        {formatDateJa(date)}　{doneCount}/{items.length} 完了
-      </Text>
+      <View style={styles.topRow}>
+        <Text style={[styles.date, { flex: 1 }]}>
+          {formatDateJa(date)}　{doneCount}/{items.length} 完了
+        </Text>
+        <Pressable
+          onPress={() => router.push('/settings')}
+          hitSlop={10}
+          style={styles.gear}
+          accessibilityRole="button"
+          accessibilityLabel="設定（目標カロリーなど）"
+        >
+          <GearIcon color={colors.textDim} />
+        </Pressable>
+      </View>
       <Text style={styles.title} accessibilityRole="header">
         今日
       </Text>
@@ -242,15 +256,15 @@ export default function TodayScreen() {
         >
           <Text style={styles.tileLabel}>今日の食事</Text>
           <Text style={[styles.tileBig, { color: colors.meal }]}>
-            {dayKcal <= NUTRITION_TARGET.kcalMax
-              ? `あと ${Math.round(NUTRITION_TARGET.kcalMax - dayKcal).toLocaleString()}`
-              : `${Math.round(dayKcal - NUTRITION_TARGET.kcalMax).toLocaleString()} 超え`}
+            {dayKcal <= target.kcalMax
+              ? `あと ${Math.round(target.kcalMax - dayKcal).toLocaleString()}`
+              : `${Math.round(dayKcal - target.kcalMax).toLocaleString()} 超え`}
           </Text>
           <View style={styles.meter}>
             <View
               style={[
                 styles.meterFill,
-                { width: `${Math.min(100, (dayKcal / NUTRITION_TARGET.kcalMax) * 100)}%` },
+                { width: `${Math.min(100, (dayKcal / target.kcalMax) * 100)}%` },
               ]}
             />
           </View>
@@ -369,6 +383,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: spacing.xl * 2 },
   date: { color: colors.textDim, fontSize: font.small },
+  topRow: { flexDirection: 'row', alignItems: 'center' },
+  gear: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   title: { color: colors.text, fontSize: font.title, fontWeight: '700', marginTop: 2, marginBottom: spacing.md },
   tiles: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   tile: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md + 2 },

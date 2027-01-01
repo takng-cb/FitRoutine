@@ -35,7 +35,8 @@ import {
 } from '../../src/lib/meals';
 import { cancelItem } from '../../src/lib/notifications';
 import { toggleDone } from '../../src/lib/plans';
-import { type MealSlot, NUTRITION_TARGET } from '../../src/types';
+import { useNutritionTarget } from '../../src/lib/settings';
+import type { MealSlot } from '../../src/types';
 
 type Sheet = 'none' | 'gem' | 'manual';
 
@@ -60,6 +61,7 @@ export default function MealScreen() {
   const [itemIds, setItemIds] = useState<Partial<Record<MealSlot, number>>>({});
   const [sheet, setSheet] = useState<Sheet>('none');
   const [keepAsFood, setKeepAsFood] = useState(false);
+  const target = useNutritionTarget();
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: `食事　${formatDateJa(date)}` });
@@ -123,7 +125,7 @@ export default function MealScreen() {
 
   const here = all.filter((m) => m.slot === slot);
   const day = totalOf(all);
-  const max = NUTRITION_TARGET.kcalMax;
+  const max = target.kcalMax;
   const left = max - day.kcal;
 
   return (
@@ -139,29 +141,29 @@ export default function MealScreen() {
             <Text style={[styles.bigUnit, left < 0 && { color: colors.miss }]}>kcal{left < 0 ? ' 超え' : ''}</Text>
           </View>
           <Text style={styles.small}>
-            食べた {Math.round(day.kcal).toLocaleString()} ／ 目標 {NUTRITION_TARGET.kcalMin.toLocaleString()}〜
+            食べた {Math.round(day.kcal).toLocaleString()} ／ 目標 {target.kcalMin.toLocaleString()}〜
             {max.toLocaleString()} kcal
           </Text>
-          <Meter value={day.kcal} max={max} zoneFrom={NUTRITION_TARGET.kcalMin} color={colors.meal} thick />
+          <Meter value={day.kcal} max={max} zoneFrom={target.kcalMin} color={colors.meal} thick />
           <NutrientRow
             label="たんぱく質"
             value={day.protein}
-            max={NUTRITION_TARGET.proteinMin}
-            text={`${Math.round(day.protein)} / ${NUTRITION_TARGET.proteinMin} g`}
+            max={target.proteinMin}
+            text={`${Math.round(day.protein)} / ${target.proteinMin} g`}
             color={colors.accent}
           />
           <NutrientRow
             label="脂質"
             value={day.fat}
-            max={NUTRITION_TARGET.fatMax}
-            text={`${Math.round(day.fat)} / ${NUTRITION_TARGET.fatMin}〜${NUTRITION_TARGET.fatMax} g`}
+            max={target.fatMax}
+            text={`${Math.round(day.fat)} / ${target.fatMin}〜${target.fatMax} g`}
             color={colors.gym}
           />
           <NutrientRow
             label="炭水化物"
             value={day.carbs}
-            max={NUTRITION_TARGET.carbsMax}
-            text={`${Math.round(day.carbs)} / ${NUTRITION_TARGET.carbsMin}〜${NUTRITION_TARGET.carbsMax} g`}
+            max={target.carbsMax}
+            text={`${Math.round(day.carbs)} / ${target.carbsMin}〜${target.carbsMax} g`}
             color={colors.fitbox}
           />
           {day.carbsUnknown > 0 && (

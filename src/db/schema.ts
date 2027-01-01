@@ -3,7 +3,7 @@
  * user_version を見て差分だけ適用する。
  */
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -169,5 +169,15 @@ export const MIGRATIONS: Record<number, string> = {
       note         TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_activity_logs_date ON activity_logs(date);
+  `,
+  /**
+   * 設定（2027-01-01）。キーと値（JSON の文字列）。目標カロリーと体の情報、Gem の URL など。
+   * 値が無いキーはコードの既定値を使う
+   */
+  7: `
+    CREATE TABLE IF NOT EXISTS settings (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
   `,
 };
