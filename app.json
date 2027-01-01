@@ -44,6 +44,17 @@
     "experiments": {
       "typedRoutes": true
     },
-    "backgroundColor": "#0f1115"
+    "backgroundColor": "#0f1115",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a1b46501-1834-46a6-9a39-ab57901959b5"
+      }
+    },
+    "owner": "taknog"
   }
 }
