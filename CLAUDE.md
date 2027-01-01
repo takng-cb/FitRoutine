@@ -33,6 +33,8 @@ app/workout/templates.tsx トレーニングのテンプレートと回す順番
 src/lib/templates.ts     トレーニングのテンプレート、回す順番（次はどれか）、編集
 app/meal/[date].tsx      食事の画面（今日あと何 kcal、区分のタブ、その区分の記録、よく食べるもの。写真と手入力は下のボタンからシート）
 src/domain/records.ts    予定の項目を押したときに開く記録画面（宣言の recorder から決める）
+app/record/[id].tsx      予定の項目の記録（session＝やった時間と消費 kcal、tally＝セット数）
+src/lib/activityLogs.ts  予定の項目ごとの記録（activity_logs）の読み書き
 src/lib/meals.ts         食事の区分、記録の読み書き、Gem の質問文と答えの読み取り
 docs/gem-meal-prompt.md  Gem の作り方と使い方（質問文の全文）
 src/db/                  スキーマ、マイグレーション、シード
@@ -115,7 +117,12 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
 - 起床アラーム（7:30）はアプリではなくスマートウォッチの目覚まし機能を使う。アプリ通知では起こせない
 - **予定の各項目を押すと、その活動の記録画面が開く**（2027-01-01 利用者の指摘「ログとしても使うなら、記録欄からでなく
   今日のスケジュールの各項目を押して記録できるべき」）。開く画面は宣言の recorder で決める（`src/domain/records.ts`。
-  sets → 筋トレ記録、entries → 食事の記録）。記録画面の無い活動（check）は完了チェックだけ
+  sets → 筋トレ記録、entries → 食事の記録、session・tally → 予定の項目の記録）。記録画面の無い活動（check）は完了チェックだけ
+- **フィットボクシング・ストレッチ・ケーゲルも記録する**（2027-01-01 利用者の指摘「フィットボクシングなどが記録できない」）。
+  フィットボクシング＝やった時間と消費 kcal（ゲームの終わりの表示を写す）、ストレッチ＝やった時間（Recorder `session`）、
+  ケーゲル＝セット数（Recorder `tally`）。保存先は `activity_logs`（マイグレーション6。予定の項目1つに1行）。
+  初期値は予定の名前の数字（「10分」「3セット」）。保存するとその項目を完了にし、記録を消すと未完了に戻す。
+  丸のチェックだけで完了にすることもできる（そのときは記録なし）。今日の画面の右に「10分・120kcal」「3セット」
 - **食事は予定の項目**（`kind: 'meal'`、区分は `plan_items.meal_slot`＝breakfast / lunch / dinner / snack。マイグレーション3）。
   テンプレートに朝食 8:20・昼食 12:00・夕食（ジムの日 21:30、それ以外 20:15）を通知なしで入れた。マイグレーション3は、
   すでに作られている今日以降の予定にも同じ3つを足す。食事の記録画面で1件以上記録すると、その予定の項目は完了になる
@@ -162,7 +169,7 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
 Domain（領域）      fitness / lifelog / routine   ← 滅多に増えない
  └ Activity（活動）  筋トレ、ケーゲル、体重、食事… ← 増えてよい
      ├ Plan      予定への出方  … 予定に並ぶか / 色 / 導線の文言
-     ├ Recorder  記録の入れ方  … check / tally / sets / measure / entries
+     ├ Recorder  記録の入れ方  … check / session / tally / sets / measure / entries
      ├ Guide     やり方の提示  … form / tempo / none
      └ Trend     推移の見せ方  … countdown / line / volume / none
 ```
@@ -198,8 +205,8 @@ Domain（領域）      fitness / lifelog / routine   ← 滅多に増えない
 - 保存先のテーブルは今のまま（`workout_logs` / `body_logs` / `meal_logs`）。汎用テーブルへの統合は、
   `measure` の種類が3つ目まで増えたら検討する
 
-現状、画面が実装しているのは Recorder の `check`・`sets`・`entries`（食事）。`tally`、Guide の `tempo`、Trend の `volume`
-は宣言のみ。未実装の Recorder は完了チェックとして振る舞う。
+現状、画面が実装しているのは Recorder の `check`・`session`・`tally`・`sets`・`entries`（食事）・`measure`（体重・体脂肪）。
+Guide の `tempo`、Trend の `volume` は宣言のみ。
 
 ## 利用者の環境（ウォッチ）
 
@@ -246,8 +253,7 @@ Phase 3＝週次レビュー／Phase 4＝Health Connect。グラフは以前 Pha
    **tempo は未実装**（キャンバスの「アニメーション案」ページに円の伸び縮みの試作がある）
 4. ~~筋トレ記録への入口~~ → **実装済み・実機未確認**。記録タブの「ジム」欄から、予定に無い日でも
    Push / Pull / Legs を選んで今日の分を記録できる。「最近の記録」（直近5件）から過去の日を開いて見直せる
-5. Recorder `tally`：トレーニングのカウント（タップで記録）。ケーゲルのセット数など。**予定の表に列を足す
-   DB の変更が要る**ので、実機で今の状態が動くのを確かめてから
+5. ~~Recorder `tally`~~ → **実装済み・実機未確認**（ケーゲルのセット数。`activity_logs` に保存）
 6. **テンプレートの編集画面**（曜日ごとの項目・時刻・通知をアプリ内で作る）。テンプレートをコードから DB に移す
    変更が要るので、実機確認の後（2027-01-01 利用者の判断。先に各行のベルを実装済み）
 7. Claude API による週次レビュー生成（Phase 3）

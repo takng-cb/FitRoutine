@@ -23,12 +23,13 @@ export interface Domain {
 /**
  * 記録の入れ方。
  * - check   完了だけ（カーテンを開ける）
+ * - session やった時間と、あれば消費 kcal（フィットボクシング、ストレッチ）
  * - tally   回数・セット数だけ（ケーゲル 3セット）
  * - sets    重量×回数の列（筋トレ）
  * - measure 1日に1つの数値（体重、体脂肪、走行距離、スコア）
  * - entries 1日に複数足す（食事）
  */
-export type RecorderKind = 'check' | 'tally' | 'sets' | 'measure' | 'entries';
+export type RecorderKind = 'check' | 'session' | 'tally' | 'sets' | 'measure' | 'entries';
 
 /**
  * やり方の提示。
@@ -58,8 +59,10 @@ export interface PlanSpec {
 
 export interface RecorderSpec {
   kind: RecorderKind;
-  /** measure の単位 */
+  /** measure・tally の単位（kg、セット） */
   unit?: string;
+  /** session で消費 kcal も記録するか（ゲームなど、kcal が表示されるもの） */
+  kcal?: boolean;
 }
 
 export interface GuideSpec {

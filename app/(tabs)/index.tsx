@@ -8,6 +8,7 @@ import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
 import { colors, font, radius, spacing, tint } from '../../src/constants/theme';
 import { recordRouteOf } from '../../src/domain/records';
+import { logSummary, logsOfDate } from '../../src/lib/activityLogs';
 import { getMeals, totalOf } from '../../src/lib/meals';
 import { activityOf } from '../../src/domain/activities';
 import { templateForDate, templateProgress } from '../../src/lib/templates';
@@ -71,8 +72,14 @@ export default function TodayScreen() {
     async (list: PlanItem[]) => {
       const meals = await getMeals(db, date);
       setDayKcal(totalOf(meals).kcal);
+      const logs = await logsOfDate(db, date);
       const next: Record<number, string> = {};
       for (const item of list) {
+        const rec = activityOf(item.kind).recorder;
+        if ((rec.kind === 'session' || rec.kind === 'tally') && logs[item.id]) {
+          next[item.id] = logSummary(logs[item.id], rec.unit);
+          continue;
+        }
         if (item.mealSlot) {
           const mine = meals.filter((m) => m.slot === item.mealSlot);
           next[item.id] = mine.length > 0 ? `${Math.round(totalOf(mine).kcal)} kcal` : 'まだ';
