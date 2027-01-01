@@ -75,6 +75,16 @@ export const PLAN_ACTIVITIES = {
     guide: { kind: 'tempo' },
     trend: { kind: 'countdown' },
   },
+  meal: {
+    id: 'meal',
+    domain: 'lifelog',
+    label: '食事',
+    // 予定に並べ、押すとその食事の記録画面が開く（2027-01-01 以前は記録タブからだけ入力していた）
+    plan: { schedulable: true, color: colors.warn, action: '記録する →' },
+    recorder: { kind: 'entries' },
+    guide: { kind: 'none' },
+    trend: { kind: 'none' },
+  },
   other: {
     id: 'other',
     domain: 'routine',
@@ -109,15 +119,6 @@ export const LOG_ACTIVITIES = {
     recorder: { kind: 'measure', unit: '%' },
     guide: { kind: 'none' },
     trend: { kind: 'line' },
-  },
-  meal: {
-    id: 'meal',
-    domain: 'lifelog',
-    label: '食事',
-    plan: { schedulable: false, color: colors.textDim },
-    recorder: { kind: 'entries' },
-    guide: { kind: 'none' },
-    trend: { kind: 'none' },
   },
 } satisfies Record<string, Activity>;
 

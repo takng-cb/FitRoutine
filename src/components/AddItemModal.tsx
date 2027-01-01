@@ -3,7 +3,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View
 import { colors, radius, spacing } from '../constants/theme';
 import { SCHEDULABLE_ACTIVITIES } from '../domain/activities';
 import { pickTime } from '../lib/timePicker';
-import type { ItemKind, TemplateItem, WorkoutDay } from '../types';
+import { MEAL_SLOTS } from '../lib/meals';
+import type { ItemKind, MealSlot, TemplateItem, WorkoutDay } from '../types';
 
 type Props = {
   visible: boolean;
@@ -25,6 +26,7 @@ const WORKOUT_DAYS: { id: WorkoutDay; label: string }[] = [
 export function AddItemModal({ visible, onClose, onAdd }: Props) {
   const [kind, setKind] = useState<ItemKind>(SCHEDULABLE_ACTIVITIES[0].kind);
   const [workoutDay, setWorkoutDay] = useState<WorkoutDay>('push');
+  const [mealSlot, setMealSlot] = useState<MealSlot>('snack');
   const [time, setTime] = useState<string | null>(null);
   const [notify, setNotify] = useState(true);
   const [label, setLabel] = useState('');
@@ -33,10 +35,14 @@ export function AddItemModal({ visible, onClose, onAdd }: Props) {
   const activity = SCHEDULABLE_ACTIVITIES.find((a) => a.kind === kind)!.activity;
   // 分割（Push/Pull/Legs）を選ぶのは、記録の形が sets の活動だけ
   const needsWorkoutDay = activity.recorder.kind === 'sets';
+  // 区分（朝食・昼食・夕食・間食）を選ぶのは、記録の形が entries の活動（食事）だけ
+  const needsMealSlot = activity.recorder.kind === 'entries';
 
   const defaultLabel = needsWorkoutDay
     ? `${activity.label}（${WORKOUT_DAYS.find((d) => d.id === workoutDay)!.label}）`
-    : activity.label;
+    : needsMealSlot
+      ? MEAL_SLOTS.find((m) => m.id === mealSlot)!.label
+      : activity.label;
 
   // 名前を手で変えていなければ、活動や分割に合わせて初期値を追従させる
   useEffect(() => {
@@ -48,6 +54,7 @@ export function AddItemModal({ visible, onClose, onAdd }: Props) {
     if (visible) {
       setKind(SCHEDULABLE_ACTIVITIES[0].kind);
       setWorkoutDay('push');
+      setMealSlot('snack');
       setTime(null);
       setNotify(true);
       setLabelEdited(false);
@@ -66,6 +73,7 @@ export function AddItemModal({ visible, onClose, onAdd }: Props) {
       kind,
       label: name,
       workoutDay: needsWorkoutDay ? workoutDay : undefined,
+      mealSlot: needsMealSlot ? mealSlot : undefined,
       // 時刻が無い項目は通知できない
       notify: time !== null && notify,
     });
@@ -109,6 +117,25 @@ export function AddItemModal({ visible, onClose, onAdd }: Props) {
                       <Text style={[styles.chipText, workoutDay === d.id && styles.chipTextActive]}>
                         {d.label}
                       </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+
+            {needsMealSlot && (
+              <>
+                <Text style={styles.section}>区分</Text>
+                <View style={styles.chips}>
+                  {MEAL_SLOTS.map((m) => (
+                    <Pressable
+                      key={m.id}
+                      onPress={() => setMealSlot(m.id)}
+                      style={[styles.chip, mealSlot === m.id && styles.chipSelected]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: mealSlot === m.id }}
+                    >
+                      <Text style={[styles.chipText, mealSlot === m.id && styles.chipTextActive]}>{m.label}</Text>
                     </Pressable>
                   ))}
                 </View>

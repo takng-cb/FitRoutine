@@ -6,6 +6,7 @@ export type ItemKind =
   | 'stretch' // ストレッチ
   | 'kegel' // ケーゲル
   | 'plan' // 翌日の予定決め
+  | 'meal' // 食事（朝食・昼食・夕食・間食。押すとその食事の記録画面）
   | 'other';
 
 /** ジムの分割 */
@@ -22,6 +23,8 @@ export interface TemplateItem {
   label: string;
   /** ジム項目のみ */
   workoutDay?: WorkoutDay;
+  /** 食事項目のみ */
+  mealSlot?: MealSlot;
   /** 通知を出すか */
   notify: boolean;
 }
@@ -55,6 +58,8 @@ export interface PlanItem {
   kind: ItemKind;
   label: string;
   workoutDay: WorkoutDay | null;
+  /** 食事項目のみ */
+  mealSlot: MealSlot | null;
   notify: boolean;
   done: boolean;
   doneAt: string | null;

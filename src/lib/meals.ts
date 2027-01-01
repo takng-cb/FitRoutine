@@ -1,0 +1,142 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import type { MealSlot } from '../types';
+
+/** 食事の区分の表示名。並びは1日の順 */
+export const MEAL_SLOTS: { id: MealSlot; label: string }[] = [
+  { id: 'breakfast', label: '朝食' },
+  { id: 'lunch', label: '昼食' },
+  { id: 'dinner', label: '夕食' },
+  { id: 'snack', label: '間食' },
+];
+
+export function slotLabel(slot: string): string {
+  return MEAL_SLOTS.find((s) => s.id === slot)?.label ?? '間食';
+}
+
+export type MealEntry = {
+  id: number;
+  slot: MealSlot;
+  name: string;
+  kcal: number;
+  protein: number;
+  fat: number;
+};
+
+export type Food = { id: number; name: string; kcal: number; protein: number; fat: number };
+
+/** 記録する1品（保存前） */
+export type MealDraft = { name: string; kcal: number; protein: number; fat: number; source?: string };
+
+export async function getMeals(db: SQLiteDatabase, date: string): Promise<MealEntry[]> {
+  return db.getAllAsync<MealEntry>(
+    'SELECT id, slot, name, kcal, protein, fat FROM meal_logs WHERE date = ? ORDER BY id',
+    [date]
+  );
+}
+
+export async function getFoods(db: SQLiteDatabase, limit = 24): Promise<Food[]> {
+  return db.getAllAsync<Food>(
+    'SELECT id, name, kcal, protein, fat FROM my_foods ORDER BY use_count DESC, id LIMIT ?',
+    [limit]
+  );
+}
+
+export async function addMeal(
+  db: SQLiteDatabase,
+  date: string,
+  slot: MealSlot,
+  d: MealDraft
+): Promise<void> {
+  await db.runAsync(
+    'INSERT INTO meal_logs (date, slot, name, kcal, protein, fat) VALUES (?, ?, ?, ?, ?, ?)',
+    [date, slot, d.name, d.kcal, d.protein, d.fat]
+  );
+}
+
+/** よく食べるものから記録する。使った回数を数えて、よく使うものを先に並べる */
+export async function addFromFood(
+  db: SQLiteDatabase,
+  date: string,
+  slot: MealSlot,
+  f: Food
+): Promise<void> {
+  await addMeal(db, date, slot, f);
+  await db.runAsync('UPDATE my_foods SET use_count = use_count + 1 WHERE id = ?', [f.id]);
+}
+
+/** よく食べるものに登録する。同じ名前があれば値を上書きする */
+export async function saveFood(db: SQLiteDatabase, d: MealDraft): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO my_foods (name, kcal, protein, fat) VALUES (?, ?, ?, ?)
+     ON CONFLICT(name) DO UPDATE SET kcal = excluded.kcal, protein = excluded.protein, fat = excluded.fat`,
+    [d.name, d.kcal, d.protein, d.fat]
+  );
+}
+
+export async function removeMeal(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync('DELETE FROM meal_logs WHERE id = ?', [id]);
+}
+
+export function totalOf(entries: { kcal: number; protein: number; fat: number }[]) {
+  return entries.reduce(
+    (a, m) => ({ kcal: a.kcal + m.kcal, protein: a.protein + m.protein, fat: a.fat + m.fat }),
+    { kcal: 0, protein: 0, fat: 0 }
+  );
+}
+
+/**
+ * Gemini の Gem に登録しておく質問文（2027-01-01 利用者と決定。API は使わず、答えを貼り付ける）。
+ * 答えの形は parseGemAnswer と対応させること
+ */
+export const GEM_PROMPT = `あなたは食事の栄養を見積もるアシスタントです。
+送られた写真や文章から、食べたものを1品ずつ見積もってください。
+
+- 写真に栄養成分表示が写っていれば、その値を使い「表示」と書く
+- チェーン店の公式の値が分かれば、その値を使い「公式」と書く
+- それ以外は見た目と一般的な量から推定し「推定」と書く
+- 量が分からないときは一般的な1人前で見積もる。添えられた一言（例：ご飯はお茶碗1杯）があれば従う
+- 写真が無く文章だけでも、同じように見積もる
+
+答えの最後に、必ず次の形で書いてください。目印の行（#FITROUTINE と #END）は変えないこと。
+1行に1品、「品名と量 | kcal | たんぱく質g | 脂質g | 表示/公式/推定」。数字は単位を付けない。
+
+#FITROUTINE
+ご飯 お茶碗1杯 150g | 234 | 3.8 | 0.5 | 推定
+#END`;
+
+/**
+ * Gem の答えから、目印の行に挟まれた部分を読む。目印が無ければ全体から「|」区切りの行を探す。
+ * 全角の「｜」、数字の後ろの単位（kcal、g）、カンマ区切りの千の位にも対応する。読めない行は飛ばす
+ */
+export function parseGemAnswer(text: string): MealDraft[] {
+  const normalized = text.replace(/｜/g, '|').replace(/\r/g, '');
+  const start = normalized.indexOf('#FITROUTINE');
+  let body = normalized;
+  if (start >= 0) {
+    const after = normalized.slice(start + '#FITROUTINE'.length);
+    const end = after.indexOf('#END');
+    body = end >= 0 ? after.slice(0, end) : after;
+  }
+  const num = (s: string | undefined): number | null => {
+    if (s == null) return null;
+    const m = s.replace(/,/g, '').replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).match(/-?\d+(\.\d+)?/);
+    return m ? Number(m[0]) : null;
+  };
+  const out: MealDraft[] = [];
+  for (const raw of body.split('\n')) {
+    const line = raw.trim().replace(/^[-*・]\s*/, '').replace(/^\|/, '').replace(/\|$/, '');
+    if (!line.includes('|')) continue;
+    const cols = line.split('|').map((c) => c.trim());
+    const name = cols[0];
+    const kcal = num(cols[1]);
+    if (!name || kcal == null || /^-+$/.test(name) || name === '品名') continue;
+    out.push({
+      name,
+      kcal,
+      protein: num(cols[2]) ?? 0,
+      fat: num(cols[3]) ?? 0,
+      source: cols[4] || undefined,
+    });
+  }
+  return out;
+}

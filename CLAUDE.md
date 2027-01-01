@@ -27,6 +27,10 @@ app/(tabs)/tomorrow.tsx  翌日の予定、プリセット適用、確定で通�
 app/(tabs)/logs.tsx      記録タブ。上の切り替えで「からだ／食事／ジム」に分ける（中身は src/components/logs/）
 src/components/logs/     記録タブの欄（BodySection＝体重・体脂肪と推移、MealSection＝食事、GymSection＝筋トレの入口と最近の記録）
 app/workout/[date].tsx   種目別の筋トレ記録（前回値を初期表示、±ボタン）
+app/meal/[date].tsx      1回の食事の記録（よく食べるものをタップ／Gem の答えを貼り付け／手で入力）
+src/domain/records.ts    予定の項目を押したときに開く記録画面（宣言の recorder から決める）
+src/lib/meals.ts         食事の区分、記録の読み書き、Gem の質問文と答えの読み取り
+docs/gem-meal-prompt.md  Gem の作り方と使い方（質問文の全文）
 src/db/                  スキーマ、マイグレーション、シード
 src/domain/              Domain と Activity の宣言（下の「設計の考え方」）、フォーム動画の対応表（formGuides.ts）
 src/components/FormVideo.tsx フォーム動画の無音ループ再生
@@ -103,7 +107,17 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
 - 日付は "YYYY-MM-DD" の文字列のまま扱い、`new Date("2027-01-01")` は使わない（UTC として読まれ、時差で1日ずれる）。
   前後の日は `addDays`、端末の日付は `today()`、画面では `useDateKey`
 - 起床アラーム（7:30）はアプリではなくスマートウォッチの目覚まし機能を使う。アプリ通知では起こせない
-- 食事は食品DBを持たず、`my_foods` にタップ登録する方式。利用者の食事が10品程度で固定されているため
+- **予定の各項目を押すと、その活動の記録画面が開く**（2027-01-01 利用者の指摘「ログとしても使うなら、記録欄からでなく
+  今日のスケジュールの各項目を押して記録できるべき」）。開く画面は宣言の recorder で決める（`src/domain/records.ts`。
+  sets → 筋トレ記録、entries → 食事の記録）。記録画面の無い活動（check）は完了チェックだけ
+- **食事は予定の項目**（`kind: 'meal'`、区分は `plan_items.meal_slot`＝breakfast / lunch / dinner / snack。マイグレーション3）。
+  テンプレートに朝食 8:20・昼食 12:00・夕食（ジムの日 21:30、それ以外 20:15）を通知なしで入れた。マイグレーション3は、
+  すでに作られている今日以降の予定にも同じ3つを足す。食事の記録画面で1件以上記録すると、その予定の項目は完了になる
+  （全部消すと未完了に戻る）。記録タブの「食事」は、今日の合計・目標までの残り・区分ごとの一覧で、区分を押すと同じ記録画面が開く
+- 食事の入れ方は3つ：よく食べるもの（`my_foods`）をタップ／写真を Gem で解析した答えを貼り付け／手で入力。
+  食品DBは持たない。**写真の解析は Gemini API を使わず、利用者が Gem に写真を送って答えをコピーし、アプリに貼る**
+  （2027-01-01 決定。API キーも無料枠も要らない。無料枠は不安定で、送った内容が学習に使われるため）。
+  答えは `#FITROUTINE`〜`#END` の間に1行1品「品名 | kcal | P | F | 表示/公式/推定」。手順と質問文は `docs/gem-meal-prompt.md`
 - 重量の刻みは種目ごと（ジムのマシンは5kg刻み、ダンベルは1〜2.5kg）
 
 ## 設計の考え方（Domain / Activity / 4つの部品）
@@ -127,7 +141,7 @@ Domain（領域）      fitness / lifelog / routine   ← 滅多に増えない
 | Domain | 表示名 | 入るもの |
 | --- | --- | --- |
 | `fitness` | フィットネス | からだを動かすもの（筋トレ、フィットボクシング、ケーゲル、ストレッチ。将来ランニング、ゴルフ） |
-| `lifelog` | ライフログ | からだを測るもの（体重、体脂肪、食事） |
+| `lifelog` | ライフログ | からだを測るもの（体重、体脂肪、食事。食事は予定にも並ぶ） |
 | `routine` | 生活 | 所作（カーテン、水、着替え、翌日の予定決め） |
 
 決めたこと:
@@ -150,7 +164,7 @@ Domain（領域）      fitness / lifelog / routine   ← 滅多に増えない
 - 保存先のテーブルは今のまま（`workout_logs` / `body_logs` / `meal_logs`）。汎用テーブルへの統合は、
   `measure` の種類が3つ目まで増えたら検討する
 
-現状、画面が実装しているのは Recorder の `check` と `sets` だけ。`tally`、Guide、Trend の `line`・`volume`
+現状、画面が実装しているのは Recorder の `check`・`sets`・`entries`（食事）。`tally`、Guide の `tempo`、Trend の `volume`
 は宣言のみ。未実装の Recorder は完了チェックとして振る舞う。
 
 ## 利用者の環境（ウォッチ）
