@@ -2,7 +2,9 @@ import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FormVideo } from '../../src/components/FormVideo';
 import { colors, radius, spacing } from '../../src/constants/theme';
+import { formGuideOf } from '../../src/domain/formGuides';
 import { formatDateJa } from '../../src/lib/date';
 import {
   addSet,
@@ -102,6 +104,7 @@ function ExerciseCard({
     await load();
   };
 
+  const guide = formGuideOf(exercise.name);
   const unit = exercise.perHand ? 'kg（片手）' : 'kg';
   const prevText = prev
     ? `前回 ${prev.date.slice(5).replace('-', '/')}　${prev.sets
@@ -113,7 +116,10 @@ function ExerciseCard({
     <View style={styles.card}>
       <Pressable onPress={onToggle} style={styles.cardHead}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.exName}>{exercise.name}</Text>
+          <Text style={styles.exName}>
+            {exercise.name}
+            {guide && <Text style={styles.formBadge}>　▶ フォーム</Text>}
+          </Text>
           <Text style={styles.prev}>{prevText}</Text>
         </View>
         <Text style={styles.count}>{sets.length > 0 ? `${sets.length}セット` : ''}</Text>
@@ -121,6 +127,21 @@ function ExerciseCard({
 
       {open && (
         <View style={styles.editor}>
+          {guide && (
+            <View style={styles.form}>
+              <View style={styles.formHead}>
+                <Text style={styles.formLabel}>フォーム</Text>
+                <Text style={styles.muscle}>{exercise.muscle}</Text>
+              </View>
+              <FormVideo source={guide.video} />
+              {guide.cues?.map((c) => (
+                <Text key={c} style={styles.cue}>
+                  ・{c}
+                </Text>
+              ))}
+            </View>
+          )}
+
           <Stepper
             label={`重量 ${unit}`}
             value={weight}
@@ -201,6 +222,21 @@ const styles = StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', padding: spacing.lg },
   exName: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  formBadge: { color: colors.accent, fontSize: 12, fontWeight: '400' },
+  form: { gap: spacing.sm, marginBottom: spacing.xs },
+  formHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  formLabel: { color: colors.textDim, fontSize: 13 },
+  muscle: {
+    color: colors.text,
+    fontSize: 11,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: 10,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    overflow: 'hidden',
+  },
+  cue: { color: colors.text, fontSize: 13, lineHeight: 19 },
   prev: { color: colors.textDim, fontSize: 12, marginTop: 4 },
   count: { color: colors.done, fontSize: 12 },
   editor: {

@@ -23,7 +23,7 @@ Guide `form`（筋トレのフォーム表示）に使う人物動画を、Gemin
 1. **基準の1枚**を作る（下の「0」）。全種目でこの人物を使う
 2. 種目ごとに、基準の1枚を**添付して**「開始姿勢」のプロンプトを送る → 開始姿勢の静止画ができる（サイドレイズは不要）
 3. その静止画を**添付して**「動画」のプロンプトを送る → 8秒の動画ができる
-4. 「確認」の項目を全部満たしたら採用。外れたら、ずれた点を英語で1文足して作り直す（例: `The arms must stop exactly at shoulder height.`）
+4. **目で見て大きく崩れていなければ採用**（厳密さは求めない。2027-01-01 利用者）。「確認」は見るときの目安。明らかにおかしいときだけ、ずれた点を英語で1文足して作り直す（例: `The arms must stop exactly at shoulder height.`）
 
 確認の要点は一般的なフォームのもの。ジムのトレーナーなどの指導と違う点があれば、そちらを優先する。手とダンベルが自然か（指の数、ダンベルの大きさが変わらないか）は全種目で確認する。
 
@@ -34,6 +34,8 @@ Photorealistic full-body photo, front view, of a smooth, featureless mannequin w
 ```
 
 ## 1. サイドレイズ（正面から）
+
+**採用済み** → `assets/form/side-raise.mp4`（2027-01-01。元動画の 5.0〜8.2秒を切り出し）。テンポは指示より速め（上げ約0.5秒・下ろし約0.8秒）だが、厳密さは求めない方針なのでそのまま使う。
 
 開始姿勢の静止画は不要（基準の1枚がそのまま開始姿勢）。**動画**は基準の1枚を添付して:
 
@@ -161,8 +163,22 @@ Animate the attached image. The mannequin performs two slow, controlled hammer c
 - 肘の位置が動いていない
 - 反動を使っていない
 
-## できた動画の置き場所と使い方
+## 生成後の加工（アプリに入れる前に）
 
-- `assets/form/<種目>.mp4` に置く予定（未作成）。ファイル名は英字（例: `side-raise.mp4`）
-- アプリでの再生には `expo-video` が要る（新しいネイティブ依存。入れるかは未決定）
+Gemini の動画は約10秒で、2回の上げ下げと前後の待ちが入り、音声トラックも付いている。アプリでは**1回分を無音でループ**させるので、こう加工する（ffmpeg）。
+
+1. 動画を見て、腕を下ろして止まっている所から、次に止まる所までの1回分を選ぶ（例: サイドレイズは 5.0〜8.2秒）
+2. 切り出し、最後の0.3秒を最初の0.3秒に重ねて溶かす（そのままだと体のわずかな揺れで、ループのたびに小さく飛ぶ）
+
+```
+ffmpeg -ss 5.0 -to 8.2 -i 元の動画.mp4 -an -vf "fps=24,format=yuv420p" -c:v libx264 -crf 12 seg.mp4
+ffmpeg -i seg.mp4 -filter_complex "[0:v]split[a][b];[a]trim=0:0.3,setpts=PTS-STARTPTS[head];[b]trim=0.3,setpts=PTS-STARTPTS[body];[body][head]xfade=transition=fade:duration=0.3:offset=<切り出した長さ-0.6>,format=yuv420p[v]" -map "[v]" -an -c:v libx264 -crf 24 -preset slow -movflags +faststart 種目名.mp4
+```
+
+`offset` は「切り出した長さ − 0.6」（サイドレイズは 3.2秒なので 2.6）。できあがりは約3秒・200KB 前後。
+
+
+- `assets/form/<種目>.mp4` に置く。ファイル名は英字（例: `side-raise.mp4`）
+- `src/domain/formGuides.ts` に種目名（`exercises.name`）と動画・注意点を1行足すと、筋トレ記録のカードにフォーム欄が出る
+- 再生は `expo-video`（PR #1 で追加済み）
 - 上に重ねる表示（軌道・止める高さ・鍛える部位・テンポ）はアプリ側で描く。**動画ごとに人物の位置と大きさが違うと重ね表示が合わない**ので、画角がずれたものは作り直す
