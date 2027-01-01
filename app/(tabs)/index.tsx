@@ -7,7 +7,8 @@ import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { activityOf } from '../../src/domain/activities';
-import { formatDateJa, today } from '../../src/lib/date';
+import { formatDateJa } from '../../src/lib/date';
+import { useDateKey } from '../../src/lib/useDateKey';
 import { cancelItem, rescheduleDay } from '../../src/lib/notifications';
 import { refreshAfterEdit } from '../../src/lib/planEdits';
 import {
@@ -25,7 +26,7 @@ import type { PlanItem, TemplateItem } from '../../src/types';
 export default function TodayScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const [date] = useState(today());
+  const date = useDateKey(0);
   const [items, setItems] = useState<PlanItem[]>([]);
   const [streak, setStreak] = useState(0);
   const [refreshing, setRefreshing] = useState(false);

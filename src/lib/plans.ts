@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { PRESET_BY_ID, TEMPLATES } from '../constants/schedule';
 import type { PlanItem, TemplateItem } from '../types';
-import { dowOf } from './date';
+import { addDays, dowOf } from './date';
 
 type PlanItemRow = {
   id: number;
@@ -159,18 +159,13 @@ export async function currentStreak(db: SQLiteDatabase, today: string): Promise<
   );
   const set = new Set(rows.map((r) => r.date));
 
+  // 今日がまだ未完了でも連続は切らさず、昨日から数える。
+  // 日付は文字列のまま進める（new Date("2027-01-01") は UTC として読まれ、時差によって1日ずれるため）
   let streak = 0;
-  const d = new Date(today);
-  // 今日がまだ未完了でも連続は切らさず、昨日から数える
-  if (!set.has(today)) d.setDate(d.getDate() - 1);
-
-  for (;;) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    if (!set.has(`${y}-${m}-${dd}`)) break;
+  let d = set.has(today) ? today : addDays(today, -1);
+  while (set.has(d)) {
     streak++;
-    d.setDate(d.getDate() - 1);
+    d = addDays(d, -1);
   }
   return streak;
 }

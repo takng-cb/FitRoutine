@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -26,18 +26,21 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <SQLiteProvider databaseName={DB_NAME} onInit={migrateDb} useSuspense={false}>
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.bg },
-            headerTintColor: colors.text,
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="workout/[date]" options={{ title: '筋トレ記録' }} />
-        </Stack>
-      </SQLiteProvider>
+      {/* DB の作成・初期データの投入が終わるまで、読み込み中の表示を出す */}
+      <Suspense fallback={<Loading />}>
+        <SQLiteProvider databaseName={DB_NAME} onInit={migrateDb} useSuspense>
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: colors.bg },
+              headerTintColor: colors.text,
+              contentStyle: { backgroundColor: colors.bg },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="workout/[date]" options={{ title: '筋トレ記録' }} />
+          </Stack>
+        </SQLiteProvider>
+      </Suspense>
     </SafeAreaProvider>
   );
 }

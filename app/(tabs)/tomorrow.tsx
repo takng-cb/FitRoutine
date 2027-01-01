@@ -6,7 +6,8 @@ import { AddItemModal } from '../../src/components/AddItemModal';
 import { PlanRow } from '../../src/components/PlanRow';
 import { PRESETS } from '../../src/constants/schedule';
 import { colors, radius, spacing } from '../../src/constants/theme';
-import { formatDateJa, tomorrow } from '../../src/lib/date';
+import { formatDateJa } from '../../src/lib/date';
+import { useDateKey } from '../../src/lib/useDateKey';
 import { rescheduleDay } from '../../src/lib/notifications';
 import { clearAfterReplace, refreshAfterEdit } from '../../src/lib/planEdits';
 import {
@@ -22,7 +23,7 @@ import type { PlanItem, TemplateItem } from '../../src/types';
 
 export default function TomorrowScreen() {
   const db = useSQLiteContext();
-  const [date] = useState(tomorrow());
+  const date = useDateKey(1);
   const [items, setItems] = useState<PlanItem[]>([]);
   const [preset, setPreset] = useState<string>('normal');
   const [confirmed, setConfirmed] = useState(false);

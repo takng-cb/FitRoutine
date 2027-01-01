@@ -30,6 +30,7 @@ src/domain/              Domain と Activity の宣言（下の「設計の考�
 src/components/FormVideo.tsx フォーム動画の無音ループ再生
 src/components/TrendLine.tsx Trend line（日ごとの点＋7日移動平均の線）
 src/lib/bodyLogs.ts      体重・体脂肪の日別の値
+src/lib/useDateKey.ts    画面の「今日」「明日」。画面に戻る・アプリが前面に戻る・0時を越えると更新
 assets/form/             フォーム動画（1回分・無音）
 docs/form-video-prompts.md フォーム動画の生成プロンプトと加工手順
 src/lib/plans.ts         テンプレート→日次プラン生成、プリセット適用、項目の追加・削除・時刻変更
@@ -70,6 +71,8 @@ src/constants/schedule.ts 曜日テンプレートと4プリセット（通常/�
   `refreshAfterEdit`）。以前は画面だけ未確定に戻し、DB と予約済みの通知が古いまま残っていたため、
   再確定を忘れると消した項目の通知が届いていた
 - プリセットで丸ごと差し替えたときは未確定に戻し、古い通知を取り消す（未確定＝通知なし）
+- 日付は "YYYY-MM-DD" の文字列のまま扱い、`new Date("2027-01-01")` は使わない（UTC として読まれ、時差で1日ずれる）。
+  前後の日は `addDays`、端末の日付は `today()`、画面では `useDateKey`
 - 起床アラーム（7:30）はアプリではなくスマートウォッチの目覚まし機能を使う。アプリ通知では起こせない
 - 食事は食品DBを持たず、`my_foods` にタップ登録する方式。利用者の食事が10品程度で固定されているため
 - 重量の刻みは種目ごと（ジムのマシンは5kg刻み、ダンベルは1〜2.5kg）

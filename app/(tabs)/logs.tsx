@@ -6,7 +6,8 @@ import { TrendLine } from '../../src/components/TrendLine';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { LOG_ACTIVITIES, PLAN_ACTIVITIES } from '../../src/domain/activities';
 import { type BodyField, type DailySeries, firstBodyLogDate, getDailySeries } from '../../src/lib/bodyLogs';
-import { addDays, formatDateJa, today } from '../../src/lib/date';
+import { addDays, formatDateJa } from '../../src/lib/date';
+import { useDateKey } from '../../src/lib/useDateKey';
 import { recentSessions } from '../../src/lib/workouts';
 import { NUTRITION_TARGET, type WorkoutDay } from '../../src/types';
 
@@ -39,7 +40,7 @@ type MealRow = { id: number; name: string; kcal: number; protein: number; fat: n
 
 export default function LogsScreen() {
   const db = useSQLiteContext();
-  const [date] = useState(today());
+  const date = useDateKey(0);
 
   const [weight, setWeight] = useState('');
   const [bodyFat, setBodyFat] = useState('');
