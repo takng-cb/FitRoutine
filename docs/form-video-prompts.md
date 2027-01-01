@@ -3,6 +3,7 @@
 見た目は**マネキン風**（顔・髪なし、つや消しの明るい灰色、紺の短パンのみ着用）。2027-01-01 利用者の判断。
 
 Guide `form`（筋トレのフォーム表示）に使う人物動画を、Gemini で作るための指示書。2027-01-01 作成。
+ダンベル7種目（1〜7）と、マシン13種目（8〜20。2027-01-01 追加）。
 
 このファイルの本文は `build_prompts.py` 相当のスクリプトで組み立てている。人物・場所・カメラ・守らせることの文は全種目で同じ。
 
@@ -162,6 +163,262 @@ Animate the attached image. The mannequin performs two slow, controlled hammer c
 - 手のひらが最後まで向かい合っている（途中でひねっていない）
 - 肘の位置が動いていない
 - 反動を使っていない
+
+## マシン（13種目）
+
+2027-01-01 利用者の判断で、マシンにも動画を付ける（「どれかわからなくなる」ため）。人物・場所・カメラの文はダンベルと同じで、
+守らせることだけマシン用（マシンの形が変わらない、手がハンドルから離れない）。マシンは実在の製品に似せず、ロゴも文字も無い黒い汎用の機械にしている。
+
+- リアデルト（Pull）は、リアデルト（Push）と同じマシンなので、同じ動画を使う
+- ファイル名は `assets/form/<英名>.mp4`（下の各見出しの横）。加工の手順はダンベルと同じ（下の「生成後の加工」）
+- 出来上がった動画の動きが、実際に通うジムのマシンと違っていても、どの種目か見分けられれば採用でよい
+
+## 8. チェストプレス（横から）　`chest_press.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Side view from its left. It sits upright on a seated chest press machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), back against the backrest, feet flat on the floor, gripping the two horizontal handles at mid-chest height with elbows bent and slightly below the shoulders. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled seated chest presses. Each repetition: push both handles forward until the arms are almost straight (about 1 second), then return slowly until the hands are beside the chest again (about 2 seconds). The back stays against the backrest and the shoulders stay down. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 背中が背もたれから離れていない
+- 押し切っても肘を伸ばしきっていない
+- 肩がすくんでいない
+
+## 9. ショルダープレス（横から）　`shoulder_press.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Side view from its left. It sits upright on a seated shoulder press machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), back against the backrest, feet flat on the floor, gripping the two handles at shoulder height with elbows bent below the hands. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled seated shoulder presses. Each repetition: press both handles straight up until the arms are almost straight overhead (about 1 second), then lower them slowly back to shoulder height (about 2 seconds). The lower back does not arch away from the backrest. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 背中が背もたれについたまま
+- 腰が反っていない
+- 真上へ押している
+
+## 10. ペックフライ（正面から）　`pec_fly.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Front view. It sits upright on a pec fly machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), back against the backrest, arms open wide to the sides at shoulder height, elbows slightly bent, hands on the two vertical handles. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled pec flyes. Each repetition: bring both arms together in a wide arc until the hands meet in front of the chest (about 1 second), then open them slowly back out to the sides (about 2 seconds). The elbow bend stays the same throughout. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 肘の曲がり具合が同じ
+- 胸の前で腕を閉じている
+- 開くときに肩より後ろまで引いていない
+
+## 11. リアデルト（斜め後ろから）　`rear_delt.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Rear three-quarter view. It sits facing a rear delt fly machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), chest against the front pad, arms extended forward at shoulder height holding the two handles. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled reverse flyes. Each repetition: open both arms out to the sides in a wide arc until they are in line with the shoulders (about 1 second), then bring them slowly back to the front (about 2 seconds). The chest stays on the pad and the shoulders do not shrug. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 胸がパッドから離れていない
+- 肩がすくんでいない
+- 腕を横へ大きく開いている
+
+## 12. ラットプルダウン（斜め前から）　`lat_pulldown.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Front three-quarter view. It sits at a lat pulldown machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text) with its thighs under the knee pads, reaching up to hold a long straight bar with a wide overhand grip, arms extended overhead. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled lat pulldowns. Each repetition: pull the bar down to the upper chest, driving the elbows down and back and lifting the chest slightly (about 1 second), then let the bar rise slowly until the arms are extended again (about 2 seconds). No leaning far back and no jerking. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- バーを鎖骨のあたりまで引いている
+- 上体を大きく後ろに倒していない
+- 反動を使っていない
+
+## 13. プーリーロー（横から）　`seated_row.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Side view from its left. It sits on a seated cable row machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), feet on the foot plate, knees slightly bent, torso upright, arms extended forward holding a close-grip V handle attached to the cable. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled seated cable rows. Each repetition: pull the handle to the stomach, squeezing the shoulder blades together (about 1 second), then extend the arms slowly forward again (about 2 seconds). The torso stays upright and does not rock back and forth. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 上体が前後に揺れていない
+- お腹へ引いている
+- 肩甲骨を寄せている
+
+## 14. ナローラットプルダウン（斜め前から）　`narrow_pulldown.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Front three-quarter view. It sits at a lat pulldown machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text) with its thighs under the knee pads, holding a close-grip V handle attached to the cable overhead, arms extended, palms facing each other. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled close-grip pulldowns. Each repetition: pull the handle down to the lower chest, the elbows traveling down close to the sides of the body (about 1 second), then let it rise slowly until the arms are extended (about 2 seconds). No leaning back and no jerking. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 肘が体の横を通っている
+- 胸の下のほうへ引いている
+- 反動を使っていない
+
+## 15. レッグプレス（横から）　`leg_press.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Side view from its left. It sits in a seated leg press machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), back and hips against the seat, feet flat on the foot plate at hip width, knees bent about 90 degrees, hands on the side handles. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled leg presses. Each repetition: push the foot plate away until the legs are almost straight without locking the knees (about 1 second), then bend the knees slowly back to about 90 degrees (about 2 seconds). The hips and lower back stay on the seat. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 腰とお尻がシートから浮いていない
+- 膝を伸ばしきっていない
+- 膝とつま先の向きがそろっている
+
+## 16. レッグカール（横から）　`leg_curl.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Side view from its left. It sits on a seated leg curl machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), back against the backrest, the thigh pad over the knees, the lower pad behind the ankles, legs extended forward, hands on the side handles. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled seated leg curls. Each repetition: bend the knees to pull the lower pad down and back under the seat (about 1 second), then let the legs extend slowly forward again (about 2 seconds). The back stays against the backrest. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 背中が背もたれについたまま
+- かかとをお尻の方へ引いている
+- 戻すときにゆっくり
+
+## 17. レッグエクステンション（横から）　`leg_extension.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Side view from its left. It sits on a leg extension machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), back against the backrest, knees bent about 90 degrees, the pad resting on the front of the lower shins, hands on the side handles. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled leg extensions. Each repetition: straighten the knees to lift the pad until the legs are straight (about 1 second), hold briefly, then lower slowly back to about 90 degrees (about 2 seconds). The hips stay on the seat. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 膝を伸ばしきった所で一瞬止めている
+- お尻がシートから浮いていない
+- ゆっくり下ろしている
+
+## 18. アダクター（正面から）　`adductor.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Front view. It sits upright on a hip adductor machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), back against the backrest, legs spread wide apart with the inner knees against the two pads, hands on the side handles. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled hip adductions. Each repetition: squeeze the legs together until the pads nearly meet (about 1 second), then let the legs open slowly back out (about 2 seconds). The back stays against the backrest. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 脚を内側へ閉じている
+- 背中が背もたれについたまま
+- 開くときに反動を使っていない
+
+## 19. アブダクション（正面から）　`abductor.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Front view. It sits upright on a hip abductor machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), back against the backrest, knees together with the outer knees against the two pads, hands on the side handles. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled hip abductions. Each repetition: push the legs apart as far as comfortable (about 1 second), then bring them slowly back together (about 2 seconds). The back stays against the backrest. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- 脚を外側へ開いている
+- 背中が背もたれについたまま
+- 閉じるときにゆっくり
+
+## 20. アブドミナル（横から）　`ab_crunch.mp4`
+
+**開始姿勢**（基準の1枚を添付して）:
+
+```
+Keep exactly the same mannequin, clothes, background and lighting as the attached image, but it no longer holds dumbbells. Change only the pose, the camera angle and the equipment: Side view from its left. It sits on a seated abdominal crunch machine (a generic, unbranded gym machine in matte black steel with dark gray padding and a plain weight stack, with no logos, no labels and no text), feet hooked under the lower pads, upper body upright against the chest pad, hands holding the handles beside the shoulders. Plain, seamless dark charcoal studio background and floor. Soft, even studio lighting. Nothing else in the scene except the equipment mentioned. The whole body is fully in frame with some space around it. 16:9 horizontal. Photorealistic.
+```
+
+**動画**（いま作った開始姿勢の静止画を添付して）:
+
+```
+Animate the attached image. The mannequin performs two slow, controlled seated crunches. Each repetition: curl the upper body forward and down by contracting the abdomen, rounding the spine (about 1 second), then return slowly to upright (about 2 seconds). The arms do not pull; the movement comes from the abdomen. Static, locked-off camera. No camera movement, no zoom, no cuts. The whole body stays fully in frame with some space around it at all times. 16:9 horizontal. Correct human proportions. The hands have five fingers and stay on the machine's handles or pads. The machine keeps exactly the same shape, size and position the whole time; only its moving arm or cable moves with the mannequin, and the weight stack rises and falls with each repetition. Smooth, controlled, realistic gym movement with no swinging or momentum. The mannequin moves naturally like a trained athlete, not stiff or robotic. The video starts and ends in exactly the same starting position so it can loop seamlessly. No music, no speech, no on-screen text.
+```
+
+確認:
+- お腹を縮めて背中を丸めている
+- 腕で引いていない
+- ゆっくり戻している
 
 ## 生成後の加工（アプリに入れる前に）
 
