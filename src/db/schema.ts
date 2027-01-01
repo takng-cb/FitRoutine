@@ -3,7 +3,7 @@
  * user_version を見て差分だけ適用する。
  */
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export const MIGRATIONS: Record<number, string> = {
   1: `
@@ -179,5 +179,16 @@ export const MIGRATIONS: Record<number, string> = {
       key   TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+  `,
+  /**
+   * 朝の所作に「体重を測る」を入れる（2027-01-01）。すでに作られている今日以降の予定にも足す（通知なし）
+   */
+  8: `
+    INSERT INTO plan_items (date, time, kind, label, notify, position)
+    SELECT d.date, '07:35', 'weigh', '体重を測る', 0, 99
+    FROM daily_plans d
+    WHERE d.date >= date('now', 'localtime')
+      AND EXISTS (SELECT 1 FROM plan_items r WHERE r.date = d.date AND r.kind = 'routine')
+      AND NOT EXISTS (SELECT 1 FROM plan_items p WHERE p.date = d.date AND p.kind = 'weigh');
   `,
 };

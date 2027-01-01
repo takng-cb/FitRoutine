@@ -87,6 +87,12 @@ export default function TodayScreen() {
           next[item.id] = logSummary(logs[item.id], rec.unit);
           continue;
         }
+        if (rec.kind === 'measure') {
+          // 体重を測る：その日の体重
+          const b = await db.getFirstAsync<{ weight: number | null }>('SELECT weight FROM body_logs WHERE date = ?', [date]);
+          if (b?.weight != null) next[item.id] = `${b.weight}${rec.unit ?? ''}`;
+          continue;
+        }
         if (item.mealSlot) {
           const mine = meals.filter((m) => m.slot === item.mealSlot);
           next[item.id] = mine.length > 0 ? `${Math.round(totalOf(mine).kcal)} kcal` : 'まだ';

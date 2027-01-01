@@ -4,6 +4,8 @@ import type { Preset, Template, TemplateItem } from '../types';
 const MORNING: TemplateItem[] = [
   { time: '07:31', kind: 'routine', label: 'カーテンを開ける', notify: true },
   { time: '07:33', kind: 'routine', label: '水を飲む', notify: true },
+  // 押すと体重・体脂肪を入れる。通知は増やさない（2027-01-01）
+  { time: '07:35', kind: 'weigh', label: '体重を測る', notify: false },
   { time: '07:40', kind: 'routine', label: '着替える', notify: true },
 ];
 

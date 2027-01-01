@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, font, radius, spacing } from '../../src/constants/theme';
 import { activityOf } from '../../src/domain/activities';
 import { deleteLogForItem, getLogForItem, numberIn, saveLog } from '../../src/lib/activityLogs';
@@ -14,6 +14,7 @@ import type { PlanItem } from '../../src/types';
  * 記録の形は活動の宣言の recorder で決める：
  * - session … やった時間（分）。recorder.kcal なら消費 kcal も（フィットボクシングはゲームの表示を写す）
  * - tally   … セット数（ケーゲル）
+ * - measure … 体重・体脂肪（体重を測る）。保存先は記録タブと同じ body_logs
  * 初期値は予定の名前の数字（「10分」「3セット」）。保存するとその項目を完了にする。記録を消すと未完了に戻す
  */
 export default function RecordScreen() {
@@ -28,6 +29,8 @@ export default function RecordScreen() {
   const [kcal, setKcal] = useState('');
   const [count, setCount] = useState(0);
   const [hasLog, setHasLog] = useState(false);
+  const [weight, setWeight] = useState('');
+  const [bodyFat, setBodyFat] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -53,6 +56,12 @@ export default function RecordScreen() {
         doneAt: null,
         position: 0,
       });
+      const body = await db.getFirstAsync<{ weight: number | null; body_fat: number | null }>(
+        'SELECT weight, body_fat FROM body_logs WHERE date = ?',
+        [row.date]
+      );
+      setWeight(body?.weight != null ? String(body.weight) : '');
+      setBodyFat(body?.body_fat != null ? String(body.body_fat) : '');
       const log = await getLogForItem(db, itemId);
       setHasLog(!!log);
       setMinutes(log?.minutes ?? numberIn(row.label, '分') ?? 10);
@@ -71,6 +80,22 @@ export default function RecordScreen() {
   const color = activityOf(item.kind).plan.color;
 
   const save = async () => {
+    if (recorder.kind === 'measure') {
+      const w = weight.trim() === '' ? null : Number(weight);
+      const f = bodyFat.trim() === '' ? null : Number(bodyFat);
+      if (w == null || !Number.isFinite(w) || (f != null && !Number.isFinite(f))) {
+        Alert.alert('体重を数字で入れてください');
+        return;
+      }
+      await db.runAsync(
+        `INSERT INTO body_logs (date, weight, body_fat) VALUES (?, ?, ?)
+         ON CONFLICT(date) DO UPDATE SET weight = excluded.weight, body_fat = excluded.body_fat`,
+        [item.date, w, f]
+      );
+      await setItemDone(db, item.date, item.id, true);
+      router.back();
+      return;
+    }
     await saveLog(db, {
       date: item.date,
       planItemId: item.id,
@@ -130,6 +155,39 @@ export default function RecordScreen() {
         </View>
       )}
 
+      {recorder.kind === 'measure' && (
+        <View style={styles.card}>
+          <Text style={styles.label}>体重</Text>
+          <View style={styles.kcalRow}>
+            <TextInput
+              value={weight}
+              onChangeText={setWeight}
+              keyboardType="decimal-pad"
+              placeholder="例：72.8"
+              placeholderTextColor={colors.muted}
+              style={styles.input}
+              accessibilityLabel="体重"
+              autoFocus
+            />
+            <Text style={styles.unit}>kg</Text>
+          </View>
+          <Text style={styles.label}>体脂肪（任意）</Text>
+          <View style={styles.kcalRow}>
+            <TextInput
+              value={bodyFat}
+              onChangeText={setBodyFat}
+              keyboardType="decimal-pad"
+              placeholder="例：21.5"
+              placeholderTextColor={colors.muted}
+              style={styles.input}
+              accessibilityLabel="体脂肪"
+            />
+            <Text style={styles.unit}>%</Text>
+          </View>
+          <Text style={styles.note}>記録タブの「からだ」の推移にも出ます</Text>
+        </View>
+      )}
+
       {recorder.kind === 'tally' && (
         <View style={styles.card}>
           <Text style={styles.label}>やった{recorder.unit ?? '回数'}</Text>
@@ -142,7 +200,9 @@ export default function RecordScreen() {
       </Pressable>
       {(hasLog || item.done) && (
         <Pressable onPress={remove} style={styles.secondary} accessibilityRole="button">
-          <Text style={styles.secondaryText}>記録を消して未完了に戻す</Text>
+          <Text style={styles.secondaryText}>
+            {recorder.kind === 'measure' ? '未完了に戻す（体重の記録は残ります）' : '記録を消して未完了に戻す'}
+          </Text>
         </Pressable>
       )}
     </ScrollView>
