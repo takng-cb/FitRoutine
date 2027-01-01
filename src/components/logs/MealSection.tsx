@@ -46,11 +46,12 @@ export function MealSection({ date }: { date: string }) {
         <Text style={styles.left}>
           {kcalLeft >= 0 ? `あと ${Math.round(kcalLeft)} kcal` : `${Math.round(-kcalLeft)} kcal 超え`}
           {'　'}P {Math.round(total.protein)}g（{proteinLeft > 0 ? `あと ${Math.round(proteinLeft)}g` : '目標到達'}）
-          {'　'}F {Math.round(total.fat)}g
+          {'　'}F {Math.round(total.fat)}g{'　'}C {Math.round(total.carbs)}g
         </Text>
         <Text style={logStyles.note}>
           目標 {NUTRITION_TARGET.kcalMin}〜{NUTRITION_TARGET.kcalMax} kcal ／ P {NUTRITION_TARGET.proteinMin}〜
-          {NUTRITION_TARGET.proteinMax}g ／ F {NUTRITION_TARGET.fatMin}〜{NUTRITION_TARGET.fatMax}g
+          {NUTRITION_TARGET.proteinMax}g ／ F {NUTRITION_TARGET.fatMin}〜{NUTRITION_TARGET.fatMax}g ／ C{' '}
+          {NUTRITION_TARGET.carbsMin}〜{NUTRITION_TARGET.carbsMax}g
         </Text>
       </View>
 

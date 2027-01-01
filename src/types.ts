@@ -128,6 +128,12 @@ export const NUTRITION_TARGET = {
   kcalMax: 2050,
   proteinMin: 110,
   proteinMax: 130,
+  /**
+   * 炭水化物は、kcal・たんぱく質・脂質の目標の残りから計算した値（1g＝4kcal）。
+   * 下限 (1950 − 130×4 − 50×9) ÷ 4 ≒ 245、上限 (2050 − 110×4 − 45×9) ÷ 4 ≒ 300
+   */
+  carbsMin: 245,
+  carbsMax: 300,
   fatMin: 45,
   fatMax: 50,
 } as const;

@@ -123,18 +123,18 @@ const PAST_LOGS: { date: string; sets: [string, number, number][] }[] = [
 ];
 
 /** よく食べるものの初期登録 */
-const MY_FOODS: [string, number, number, number][] = [
-  // 名前, kcal, たんぱく質g, 脂質g
-  ['サラダチキン 1個', 62, 11.5, 1.7],
-  ['納豆 1パック', 100, 8, 5],
-  ['豆腐 半丁(150g)', 80, 7, 4.5],
-  ['ご飯 150g', 234, 3.8, 0.5],
-  ['ご飯 200g', 312, 5, 0.7],
-  ['卵 1個', 80, 6, 5],
-  ['ピザトースト(6枚切り)', 230, 10, 8.5],
-  ['プロテイン 1杯', 120, 22, 1.5],
-  ['鶏むね肉 100g', 110, 23, 1.5],
-  ['春雨スープ', 85, 1.5, 1],
+const MY_FOODS: [string, number, number, number, number][] = [
+  // 名前, kcal, たんぱく質g, 脂質g, 炭水化物g（炭水化物は一般的な値の目安）
+  ['サラダチキン 1個', 62, 11.5, 1.7, 0.5],
+  ['納豆 1パック', 100, 8, 5, 5.5],
+  ['豆腐 半丁(150g)', 80, 7, 4.5, 2.5],
+  ['ご飯 150g', 234, 3.8, 0.5, 55.7],
+  ['ご飯 200g', 312, 5, 0.7, 74.2],
+  ['卵 1個', 80, 6, 5, 0.2],
+  ['ピザトースト(6枚切り)', 230, 10, 8.5, 28],
+  ['プロテイン 1杯', 120, 22, 1.5, 3],
+  ['鶏むね肉 100g', 110, 23, 1.5, 0],
+  ['春雨スープ', 85, 1.5, 1, 17],
 ];
 
 export async function seedIfEmpty(db: SQLiteDatabase): Promise<void> {
@@ -163,10 +163,10 @@ export async function seedIfEmpty(db: SQLiteDatabase): Promise<void> {
       }
     }
 
-    for (const [name, kcal, protein, fat] of MY_FOODS) {
+    for (const [name, kcal, protein, fat, carbs] of MY_FOODS) {
       await db.runAsync(
-        `INSERT OR IGNORE INTO my_foods (name, kcal, protein, fat) VALUES (?, ?, ?, ?)`,
-        [name, kcal, protein, fat]
+        `INSERT OR IGNORE INTO my_foods (name, kcal, protein, fat, carbs) VALUES (?, ?, ?, ?, ?)`,
+        [name, kcal, protein, fat, carbs]
       );
     }
 
