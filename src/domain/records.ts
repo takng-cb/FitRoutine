@@ -11,7 +11,8 @@ import { activityOf } from './activities';
 export function recordRouteOf(item: PlanItem, date: string): Href | undefined {
   switch (activityOf(item.kind).recorder.kind) {
     case 'sets':
-      return { pathname: '/workout/[date]', params: { date, day: item.workoutDay ?? 'push' } };
+      // どのテンプレートをやるかは画面が決める（その日の記録、無ければ回す順番の次）
+      return { pathname: '/workout/[date]', params: { date } };
     case 'entries':
       return { pathname: '/meal/[date]', params: { date, slot: item.mealSlot ?? 'snack' } };
     default:

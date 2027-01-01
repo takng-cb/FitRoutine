@@ -33,11 +33,14 @@ const fitbox = (minutes: number): TemplateItem => ({
   notify: true,
 });
 
-const gym = (day: 'push' | 'pull' | 'legs'): TemplateItem => ({
+/**
+ * ジム。何をやるかはトレーニングのテンプレートを順番に回して決める（2027-01-01 利用者の希望）ので、
+ * 予定には曜日ごとの分割を書かない。ジムに行く曜日（月・水・金）だけをここで決める
+ */
+const gym = (): TemplateItem => ({
   time: '20:05',
   kind: 'gym',
-  label: `ジム（${day === 'push' ? 'Push' : day === 'pull' ? 'Pull' : 'Legs'}）`,
-  workoutDay: day,
+  label: 'ジム',
   notify: true,
 });
 
@@ -47,11 +50,11 @@ const gym = (day: 'push' | 'pull' | 'legs'): TemplateItem => ({
  */
 export const TEMPLATES: Template[] = [
   { dow: 0, items: [...MORNING, fitbox(30), ...MEALS, ...NIGHT] }, // 日: 完全休養
-  { dow: 1, items: [...MORNING, fitbox(10), gym('push'), ...MEALS_GYM, ...NIGHT] },
+  { dow: 1, items: [...MORNING, fitbox(10), gym(), ...MEALS_GYM, ...NIGHT] },
   { dow: 2, items: [...MORNING, fitbox(30), ...MEALS, ...NIGHT] },
-  { dow: 3, items: [...MORNING, fitbox(10), gym('pull'), ...MEALS_GYM, ...NIGHT] },
+  { dow: 3, items: [...MORNING, fitbox(10), gym(), ...MEALS_GYM, ...NIGHT] },
   { dow: 4, items: [...MORNING, fitbox(30), ...MEALS, ...NIGHT] },
-  { dow: 5, items: [...MORNING, fitbox(10), gym('legs'), ...MEALS_GYM, ...NIGHT] },
+  { dow: 5, items: [...MORNING, fitbox(10), gym(), ...MEALS_GYM, ...NIGHT] },
   {
     dow: 6, // 土: 予備日。平日に飛んだ分を回収する
     items: [

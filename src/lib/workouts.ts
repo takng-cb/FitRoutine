@@ -88,15 +88,17 @@ export async function addSet(
   date: string,
   exerciseId: number,
   weight: number,
-  reps: number
+  reps: number,
+  /** どのテンプレートで記録したか（回す順番の判定に使う） */
+  templateId: number | null = null
 ): Promise<void> {
   const row = await db.getFirstAsync<{ m: number | null }>(
     'SELECT MAX(set_no) AS m FROM workout_logs WHERE exercise_id = ? AND date = ?',
     [exerciseId, date]
   );
   await db.runAsync(
-    'INSERT INTO workout_logs (date, exercise_id, set_no, weight, reps) VALUES (?, ?, ?, ?, ?)',
-    [date, exerciseId, (row?.m ?? 0) + 1, weight, reps]
+    'INSERT INTO workout_logs (date, exercise_id, set_no, weight, reps, template_id) VALUES (?, ?, ?, ?, ?, ?)',
+    [date, exerciseId, (row?.m ?? 0) + 1, weight, reps, templateId]
   );
 }
 
@@ -104,20 +106,20 @@ export async function deleteSet(db: SQLiteDatabase, id: number): Promise<void> {
   await db.runAsync('DELETE FROM workout_logs WHERE id = ?', [id]);
 }
 
-/** 最近の筋トレ。日付と分割ごとのセット数。新しい順 */
+/** 最近の筋トレ。日付とテンプレートごとのセット数。新しい順 */
 export async function recentSessions(
   db: SQLiteDatabase,
   limit: number
-): Promise<{ date: string; day: WorkoutDay; sets: number }[]> {
-  const rows = await db.getAllAsync<{ date: string; day: string; sets: number }>(
-    `SELECT w.date AS date, e.workout_day AS day, COUNT(*) AS sets
-     FROM workout_logs w JOIN exercises e ON e.id = w.exercise_id
-     GROUP BY w.date, e.workout_day
-     ORDER BY w.date DESC, e.workout_day
+): Promise<{ date: string; templateId: number | null; name: string; sets: number }[]> {
+  return db.getAllAsync<{ date: string; templateId: number | null; name: string; sets: number }>(
+    `SELECT w.date AS date, w.template_id AS templateId,
+            COALESCE(t.name, 'テンプレートなし') AS name, COUNT(*) AS sets
+     FROM workout_logs w LEFT JOIN workout_templates t ON t.id = w.template_id
+     GROUP BY w.date, w.template_id
+     ORDER BY w.date DESC, MAX(w.id) DESC
      LIMIT ?`,
     [limit]
   );
-  return rows.map((r) => ({ date: r.date, day: r.day as WorkoutDay, sets: r.sets }));
 }
 
 /** 推定1RM（Epley式）。表示用 */
@@ -126,21 +128,3 @@ export function estimate1RM(weight: number, reps: number): number {
   return Math.round(weight * (1 + reps / 30));
 }
 
-/** その日、その分割の種目のうち何種目を記録したか。今日の画面の「1 / 7 種目」に使う */
-export async function dayProgress(
-  db: SQLiteDatabase,
-  date: string,
-  day: WorkoutDay
-): Promise<{ done: number; total: number }> {
-  const total = await db.getFirstAsync<{ n: number }>(
-    'SELECT COUNT(*) AS n FROM exercises WHERE workout_day = ? AND archived = 0',
-    [day]
-  );
-  const done = await db.getFirstAsync<{ n: number }>(
-    `SELECT COUNT(DISTINCT l.exercise_id) AS n FROM workout_logs l
-     JOIN exercises e ON e.id = l.exercise_id
-     WHERE l.date = ? AND e.workout_day = ? AND e.archived = 0`,
-    [date, day]
-  );
-  return { done: done?.n ?? 0, total: total?.n ?? 0 };
-}

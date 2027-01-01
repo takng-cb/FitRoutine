@@ -9,7 +9,8 @@ import { PlanRow } from '../../src/components/PlanRow';
 import { colors, font, radius, spacing, tint } from '../../src/constants/theme';
 import { recordRouteOf } from '../../src/domain/records';
 import { getMeals, totalOf } from '../../src/lib/meals';
-import { dayProgress } from '../../src/lib/workouts';
+import { activityOf } from '../../src/domain/activities';
+import { templateForDate, templateProgress } from '../../src/lib/templates';
 import { addDays, formatDateJa } from '../../src/lib/date';
 import { useDateKey } from '../../src/lib/useDateKey';
 import { cancelItem, rescheduleDay } from '../../src/lib/notifications';
@@ -75,9 +76,13 @@ export default function TodayScreen() {
         if (item.mealSlot) {
           const mine = meals.filter((m) => m.slot === item.mealSlot);
           next[item.id] = mine.length > 0 ? `${Math.round(totalOf(mine).kcal)} kcal` : 'まだ';
-        } else if (item.workoutDay) {
-          const p = await dayProgress(db, date, item.workoutDay);
-          next[item.id] = `${p.done} / ${p.total} 種目`;
+        } else if (activityOf(item.kind).recorder.kind === 'sets') {
+          // 筋トレ：その日のテンプレート（記録があればそれ、無ければ回す順番の次）と何種目やったか
+          const t = (await templateForDate(db, date)).today;
+          if (t) {
+            const p = await templateProgress(db, date, t.id);
+            next[item.id] = `${t.name} ${p.done} / ${p.total}`;
+          }
         }
       }
       setMetaById(next);

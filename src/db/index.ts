@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { MIGRATIONS, SCHEMA_VERSION } from './schema';
+import { ensureTemplates } from '../lib/templates';
 import { seedIfEmpty } from './seed';
 
 export const DB_NAME = 'fitroutine.db';
@@ -24,4 +25,5 @@ export async function migrateDb(db: SQLiteDatabase): Promise<void> {
 
   await db.execAsync(`PRAGMA user_version = ${current}`);
   await seedIfEmpty(db);
+  await ensureTemplates(db);
 }
