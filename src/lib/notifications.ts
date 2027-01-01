@@ -37,7 +37,12 @@ export async function initNotifications(): Promise<boolean> {
  * 指定日の通知を貼り直す。
  * その日の既存通知を消してから、未完了かつ時刻のある項目だけ登録する。
  */
-export async function rescheduleDay(date: string, items: PlanItem[]): Promise<number> {
+export async function rescheduleDay(
+  date: string,
+  items: PlanItem[],
+  /** 通知の2行目。渡さなければ時刻 */
+  body?: string
+): Promise<number> {
   await cancelDay(date);
 
   const now = Date.now();
@@ -52,7 +57,7 @@ export async function rescheduleDay(date: string, items: PlanItem[]): Promise<nu
       identifier: notificationId(date, item.id),
       content: {
         title: item.label,
-        body: item.time,
+        body: body ?? item.time,
         ...(Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {}),
         data: { date, itemId: item.id, kind: item.kind },
       },

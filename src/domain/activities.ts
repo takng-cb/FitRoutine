@@ -126,6 +126,21 @@ export const ALL_ACTIVITIES: Activity[] = [
   ...Object.values(LOG_ACTIVITIES),
 ];
 
+/**
+ * 予定に追加できる活動の一覧。追加画面の選択肢に使う。kind は plan_items.kind に入る値。
+ * 並びは DOMAINS の順（フィットネスが先）。同じ領域の中は宣言順
+ */
+export const SCHEDULABLE_ACTIVITIES: { kind: ItemKind; activity: Activity }[] = (
+  Object.entries(PLAN_ACTIVITIES) as [ItemKind, Activity][]
+)
+  .filter(([, a]) => a.plan.schedulable)
+  .map(([kind, activity]) => ({ kind, activity }))
+  .sort(
+    (x, y) =>
+      DOMAINS.findIndex((d) => d.id === x.activity.domain) -
+      DOMAINS.findIndex((d) => d.id === y.activity.domain)
+  );
+
 /** 予定項目の kind から活動を引く。未知の値は「その他」扱い */
 export function activityOf(kind: string): Activity {
   return (PLAN_ACTIVITIES as Record<string, Activity>)[kind] ?? PLAN_ACTIVITIES.other;

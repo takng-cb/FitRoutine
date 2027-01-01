@@ -11,9 +11,21 @@ type Props = {
   action?: string;
   /** 予定編集モードでの削除 */
   onDelete?: () => void;
+  /** 時刻をタップしたとき（時刻の変更）。渡すと時刻が押せる見た目になる */
+  onPressTime?: () => void;
+  /** 行を長押ししたとき */
+  onLongPress?: () => void;
 };
 
-export function PlanRow({ item, onToggle, onPress, action, onDelete }: Props) {
+export function PlanRow({
+  item,
+  onToggle,
+  onPress,
+  action,
+  onDelete,
+  onPressTime,
+  onLongPress,
+}: Props) {
   const accent = activityOf(item.kind).plan.color;
 
   return (
@@ -28,8 +40,25 @@ export function PlanRow({ item, onToggle, onPress, action, onDelete }: Props) {
         </Pressable>
       )}
 
-      <Pressable style={styles.body} onPress={onPress} disabled={!onPress}>
-        <Text style={styles.time}>{item.time ?? '時間未定'}</Text>
+      <Pressable
+        style={styles.body}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        disabled={!onPress && !onLongPress}
+      >
+        {onPressTime ? (
+          <Pressable
+            onPress={onPressTime}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 16 }}
+            style={styles.timePress}
+            accessibilityRole="button"
+            accessibilityLabel={`時刻を変更（いまは${item.time ?? '時間未定'}）`}
+          >
+            <Text style={[styles.time, styles.timeEditable]}>{item.time ?? '時間未定'}</Text>
+          </Pressable>
+        ) : (
+          <Text style={styles.time}>{item.time ?? '時間未定'}</Text>
+        )}
         <Text style={[styles.label, item.done && styles.labelDone]} numberOfLines={2}>
           {item.label}
         </Text>
@@ -72,6 +101,8 @@ const styles = StyleSheet.create({
   checkMark: { color: '#fff', fontSize: 15, fontWeight: '700' },
   body: { flex: 1 },
   time: { color: colors.textDim, fontSize: 12, marginBottom: 2 },
+  timePress: { alignSelf: 'flex-start' },
+  timeEditable: { color: colors.accent },
   label: { color: colors.text, fontSize: 16 },
   labelDone: { color: colors.textDim, textDecorationLine: 'line-through' },
   action: { color: colors.accent, fontSize: 13, marginLeft: spacing.sm },
