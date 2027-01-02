@@ -357,7 +357,8 @@ npx expo start --dev-client                      # 端末はこの dev サーバ
 - PC はスマホのテザリング（`Pixel_1747`）につないでいる。Windows がこのネットワークを「パブリック」と判断して
   開発サーバーへの接続を止めていたので、**プライベートに変更し、ファイアウォールでプライベートの TCP 8081 だけ許可**した
   （規則名 `Expo dev server 8081`）。別のネットワークでつながらないときは、まずここを見る
-- 開発サーバーは利用者が PowerShell で `npx expo start --dev-client` を起動したままにする。スマホは FitRoutine で QR を読む
+- 開発サーバーは `start-dev.bat`（デスクトップのショートカット「FitRoutine 開発サーバー」）をダブルクリックで起動する（2027-01-02 利用者「毎回コマンドを叩くのが面倒」）。
+  node_modules が無ければ先に `npm ci`。スマホは FR Dev で QR を読む。中身は `npx expo start --dev-client`
 - development の APK は、**PC の開発サーバーが動いていないとアプリは開かない**。普段使いは
   `preview` プロファイルの中身入り APK（`npx eas-cli@latest build -p android --profile preview`）
 
