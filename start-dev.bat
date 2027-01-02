@@ -4,7 +4,7 @@ cd /d "%~dp0"
 title FitRoutine dev server
 echo ==========================================
 echo  FitRoutine dev server
-echo  Scan the QR code with FR Dev on the phone.
+echo  Needs the devclient build of FR Dev ^(see CLAUDE.md^). Scan the QR code with it.
 echo  Close this window to stop.
 echo ==========================================
 echo.
