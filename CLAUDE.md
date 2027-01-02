@@ -352,8 +352,22 @@ npx expo start --dev-client                      # 端末はこの dev サーバ
   開発サーバーへの接続を止めていたので、**プライベートに変更し、ファイアウォールでプライベートの TCP 8081 だけ許可**した
   （規則名 `Expo dev server 8081`）。別のネットワークでつながらないときは、まずここを見る
 - 開発サーバーは利用者が PowerShell で `npx expo start --dev-client` を起動したままにする。スマホは FitRoutine で QR を読む
-- 今の APK は開発用なので、**PC の開発サーバーが動いていないとアプリは開かない**。普段使いにするときは
-  `preview` プロファイルで中身入りの APK を作る（同じアプリとして上書きされる）
+- development の APK は、**PC の開発サーバーが動いていないとアプリは開かない**。普段使いは
+  `preview` プロファイルの中身入り APK（`npx eas-cli@latest build -p android --profile preview`）
+
+### 開発版と普段使い版を別アプリにしている（2027-01-02 利用者の希望）
+
+`app.config.js` が `app.json` を土台に、環境変数 `APP_VARIANT`（`eas.json` の各プロファイルの `env`）で切り替える。
+
+| APP_VARIANT | アプリ名 | パッケージ名 | scheme |
+|---|---|---|---|
+| development（未指定もこれ） | FR Dev | com.takng.fitroutine | fitroutine |
+| preview | FitRoutine | com.takng.fitroutine.preview | fitroutine-preview |
+
+- パッケージ名が違うので**記録（SQLite）も別々**。移すときは設定画面の「書き出してコピー」→もう一方で読み込む
+- 開発版の名前「FR Dev」は、development の APK を次に作り直したときに反映される（それまでは旧名 FitRoutine のまま）
+- preview はパッケージ名が別なので、初回ビルドで**別の署名の鍵**が作られる（聞かれたら生成してよい）
+- preview 版は中身が固定。画面やロジックを直したら、preview をビルドし直して入れ直す（上書き更新で記録は残る）
 
 **注意**: 一部の実行環境では `api.expo.dev` がブロックされており、`npx expo install --fix` と
 `eas build` が動かない。その場合は `node_modules/expo/bundledNativeModules.json` を読んで
