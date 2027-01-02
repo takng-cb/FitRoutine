@@ -280,24 +280,31 @@ export default function TodayScreen() {
       </View>
 
       {askYesterday && (
-        <View style={styles.comeback}>
-          <Text style={styles.comebackTitle}>昨日はできた？</Text>
-          <Text style={styles.comebackBody}>
-            {summary.total > 0 ? `昨日の予定：${summary.total}件中${summary.done}件完了。` : ''}
-            {MINIMUM_LINE}をやれたら「できた」でいい。
-          </Text>
-          <View style={styles.answerRow}>
-            <Pressable
-              onPress={() => onAnswer(true)}
-              style={[styles.answer, styles.answerYes]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.answerText}>できた</Text>
-            </Pressable>
-            <Pressable onPress={() => onAnswer(false)} style={styles.answer} accessibilityRole="button">
-              <Text style={styles.answerText}>できなかった</Text>
-            </Pressable>
+        <View style={styles.ask}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.askTitle}>昨日はできた？</Text>
+            {summary.total > 0 && (
+              <Text style={styles.askSub}>
+                {summary.total}件中{summary.done}件
+              </Text>
+            )}
           </View>
+          <Pressable
+            onPress={() => onAnswer(true)}
+            style={[styles.askBtn, styles.answerYes]}
+            accessibilityRole="button"
+            accessibilityLabel="昨日はできた"
+          >
+            <Text style={styles.askBtnText}>できた</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => onAnswer(false)}
+            style={styles.askBtn}
+            accessibilityRole="button"
+            accessibilityLabel="昨日はできなかった"
+          >
+            <Text style={styles.askBtnText}>できなかった</Text>
+          </Pressable>
         </View>
       )}
 
@@ -420,17 +427,28 @@ const styles = StyleSheet.create({
   welcome: { backgroundColor: tint(colors.done, 0.16) },
   comebackTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   comebackBody: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  answerRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  answer: {
-    flex: 1,
-    paddingVertical: spacing.md,
+  // 「昨日はできた？」は1行（2027-01-02 利用者「大きすぎる」）。説明文は出さない
+  ask: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.cardAlt,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
+  },
+  askTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  askSub: { color: colors.textDim, fontSize: 12, fontVariant: ['tabular-nums'] },
+  askBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    alignItems: 'center',
   },
+  askBtnText: { color: colors.text, fontSize: 13, fontWeight: '700' },
   answerYes: { backgroundColor: colors.accent, borderColor: colors.accent },
-  answerText: { color: colors.text, fontSize: 15, fontWeight: '700' },
   answered: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -14,15 +14,17 @@ import {
   type NutritionTarget,
   type Profile,
   type Sex,
-  bmrOf,
+  bmrDetailOf,
   getGemUrl,
   getProfile,
   setGemUrl,
   getTarget,
   setProfile,
   setTarget,
+  recentBodyFat,
   suggestTarget,
 } from '../src/lib/settings';
+import { today } from '../src/lib/date';
 
 type Field = keyof NutritionTarget;
 const ROWS: { label: string; unit: string; min: Field; max: Field }[] = [
@@ -41,6 +43,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const [profile, setP] = useState<Profile | null>(null);
   const [weight, setWeight] = useState<number | null>(null);
+  const [fat, setFat] = useState<{ pct: number; date: string; days: number } | null>(null);
   const [target, setT] = useState<Record<Field, string> | null>(null);
   const [gemUrl, setGem] = useState('');
 
@@ -51,6 +54,7 @@ export default function SettingsScreen() {
       'SELECT weight FROM body_logs WHERE weight IS NOT NULL ORDER BY date DESC LIMIT 1'
     );
     setWeight(w?.weight ?? null);
+    setFat(await recentBodyFat(db, today()));
     const t = await getTarget(db);
     setT(Object.fromEntries(Object.entries(t).map(([k, v]) => [k, String(v)])) as Record<Field, string>);
   }, [db]);
@@ -63,7 +67,8 @@ export default function SettingsScreen() {
 
   if (!profile || !target) return <View style={styles.screen} />;
 
-  const bmr = bmrOf(weight, profile);
+  const bmrDetail = bmrDetailOf(weight, profile, fat?.pct ?? null);
+  const bmr = bmrDetail?.kcal ?? null;
   const suggestion = bmr && weight ? suggestTarget(weight, bmr, profile) : null;
 
   const updateProfile = async (p: Profile) => {
@@ -137,8 +142,13 @@ export default function SettingsScreen() {
 
       <Text style={styles.section}>計算した目安</Text>
       <View style={styles.card}>
-        {bmr && suggestion ? (
+        {bmr && suggestion && bmrDetail && weight ? (
           <>
+            <Text style={styles.calc}>
+              {bmrDetail.method === 'katch' && fat
+                ? `基礎代謝は体脂肪率 ${fat.pct}%（${fat.date.slice(5).replace('-', '/')} までの${fat.days}回の平均）から：除脂肪体重 ${(Math.round(weight * (1 - fat.pct / 100) * 10) / 10).toLocaleString()} kg × 21.6 + 370`
+                : '基礎代謝は身長・年齢・体重から（体脂肪率を記録すると、それを使ったより正確な式に切り替わります）'}
+            </Text>
             <Text style={styles.calc}>
               基礎代謝 {bmr.toLocaleString()} kcal × {ACTIVITY[profile.activity].factor}（{ACTIVITY[profile.activity].label}）
               {GOAL[profile.goal].diff !== 0 ? ` ${GOAL[profile.goal].diff > 0 ? '+' : '−'} ${Math.abs(GOAL[profile.goal].diff)}` : ''}
@@ -148,14 +158,17 @@ export default function SettingsScreen() {
             </Text>
             <Text style={styles.note}>
               P {suggestion.proteinMin}〜{suggestion.proteinMax}g ／ F {suggestion.fatMin}〜{suggestion.fatMax}g ／ C{' '}
-              {suggestion.carbsMin}〜{suggestion.carbsMax}g。基礎代謝は下回らないようにしています
+              {suggestion.carbsMin}〜{suggestion.carbsMax}g。基礎代謝は下回らないようにしています。
+              {GOAL[profile.goal].diff !== 0
+                ? `運動した分はその日の食べてよい量に足すので、運動してもしなくても1日の収支はおよそ ${GOAL[profile.goal].diff > 0 ? '+' : '−'}${Math.abs(GOAL[profile.goal].diff)} kcal（1週間で約 ${(Math.abs(GOAL[profile.goal].diff) * 7 / 7200).toFixed(1)} kg）です`
+                : ''}
             </Text>
             <Pressable onPress={() => apply(suggestion)} style={styles.secondaryBtn} accessibilityRole="button">
               <Text style={styles.secondaryBtnText}>この案を下の目標に入れる</Text>
             </Pressable>
           </>
         ) : (
-          <Text style={styles.note}>身長・年齢・体重がそろうと計算します</Text>
+          <Text style={styles.note}>体重と体脂肪率、または身長・年齢・体重がそろうと計算します</Text>
         )}
       </View>
 
