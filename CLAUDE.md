@@ -361,13 +361,16 @@ npx expo start --dev-client                      # 端末はこの dev サーバ
 
 | APP_VARIANT | アプリ名 | パッケージ名 | scheme |
 |---|---|---|---|
-| development（未指定もこれ） | FR Dev | com.takng.fitroutine | fitroutine |
-| preview | FitRoutine | com.takng.fitroutine.preview | fitroutine-preview |
+| preview（普段使い） | FitRoutine | com.takng.fitroutine | fitroutine |
+| development（未指定もこれ） | FR Dev | com.takng.fitroutine.dev | fitroutine-dev |
 
-- パッケージ名が違うので**記録（SQLite）も別々**。移すときは設定画面の「書き出してコピー」→もう一方で読み込む
-- 開発版の名前「FR Dev」は、development の APK を次に作り直したときに反映される（それまでは旧名 FitRoutine のまま）
-- preview はパッケージ名が別なので、初回ビルドで**別の署名の鍵**が作られる（聞かれたら生成してよい）
-- preview 版は中身が固定。画面やロジックを直したら、preview をビルドし直して入れ直す（上書き更新で記録は残る）
+- 経緯：最初は preview 側に `.preview` を付けたが、その設定より前のコードで作った preview が開発版に上書きされ、
+  記録ごと普段使いになった（署名が同じなのでデータは残る）。そこで**普段使いが元のパッケージ名を引き継ぎ、開発版を `.dev` に移した**
+- 今スマホにあるのは普段使い版だけ（開発版は上書きで消えた）。開発版が要るときは development を作り直す。
+  `.dev` は新しいアプリなので、初回ビルドで別の署名の鍵が作られ、記録は空から始まる
+- パッケージ名が違うと**記録（SQLite）も別々**。移すときは設定画面の「書き出してコピー」→もう一方で読み込む
+- 普段使い版は中身が固定。画面やロジックを直したら preview をビルドし直して上書きする（記録は残る）
+- 使われなかった `.preview` 用の鍵が Expo のサーバーに残っているが、害はない
 
 **注意**: 一部の実行環境では `api.expo.dev` がブロックされており、`npx expo install --fix` と
 `eas build` が動かない。その場合は `node_modules/expo/bundledNativeModules.json` を読んで
