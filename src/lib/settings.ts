@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { type SQLiteDatabase, useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { NUTRITION_TARGET } from '../types';
+import { addDays } from './date';
 
 /** 設定（settings テーブル、値は JSON）。無いキーは既定値 */
 export async function getSetting<T>(db: SQLiteDatabase, key: string, fallback: T): Promise<T> {
@@ -93,9 +94,43 @@ export function bmrOf(weightKg: number | null, p: Profile): number | null {
   return Math.round(10 * weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'male' ? 5 : -161));
 }
 
+export type BmrDetail = { kcal: number; method: 'katch' | 'mifflin' };
+
+/**
+ * 基礎代謝の計算の選び方（2027-01-02 利用者の希望「体脂肪率も計算式に入れてほしい」）。
+ * 体脂肪率があれば Katch-McArdle の式（370 + 21.6 × 除脂肪体重 kg）。筋肉の多い・少ないでずれにくい。
+ * 無ければ Mifflin-St Jeor（身長・年齢・性別が要る）
+ */
+export function bmrDetailOf(weightKg: number | null, p: Profile, bodyFatPct: number | null): BmrDetail | null {
+  if (weightKg && bodyFatPct != null && bodyFatPct > 0 && bodyFatPct < 70) {
+    const lbm = weightKg * (1 - bodyFatPct / 100);
+    return { kcal: Math.round(370 + 21.6 * lbm), method: 'katch' };
+  }
+  const m = bmrOf(weightKg, p);
+  return m == null ? null : { kcal: m, method: 'mifflin' };
+}
+
+/**
+ * 体脂肪率の目安：最新の記録の日から7日間に入れた値の平均（家庭用の体組成計は日によって数%ぶれるため）。
+ * 最新の記録が30日より前なら使わない（古い値で計算しないため）。無ければ null
+ */
+export async function recentBodyFat(db: SQLiteDatabase, todayKey: string): Promise<{ pct: number; date: string; days: number } | null> {
+  const last = await db.getFirstAsync<{ date: string }>(
+    'SELECT date FROM body_logs WHERE body_fat IS NOT NULL ORDER BY date DESC LIMIT 1'
+  );
+  if (!last || last.date < addDays(todayKey, -30)) return null;
+  const row = await db.getFirstAsync<{ avg: number; n: number }>(
+    'SELECT AVG(body_fat) AS avg, COUNT(*) AS n FROM body_logs WHERE body_fat IS NOT NULL AND date > ? AND date <= ?',
+    [addDays(last.date, -7), last.date]
+  );
+  if (!row || row.avg == null) return null;
+  return { pct: Math.round(row.avg * 10) / 10, date: last.date, days: row.n };
+}
+
 /**
  * 目標の案。1日の消費の目安（基礎代謝 × 活動量）に、目的の差（減らす −500 など）を足して kcal の中心にする（±50 の幅）。
- * ただし中心は基礎代謝より下げない。運動で使った分は別に記録して収支で見るので、ここには入れない。
+ * ただし中心は基礎代謝より下げない。運動で使った分は別に記録して、その日の食べてよい量に足す（burn.ts）。
+ * だから −500 は運動込みの収支の差になる（運動してもしなくても、消費 − 食べた量 ≒ 500）。
  * たんぱく質は体重 × 1.6〜2.0 g、脂質は kcal の 20〜25%、炭水化物は残り（1g＝たんぱく質4・脂質9・炭水化物4 kcal）
  */
 export function suggestTarget(weightKg: number, bmr: number, p: Profile): NutritionTarget {
