@@ -358,7 +358,8 @@ npx expo start --dev-client                      # 端末はこの dev サーバ
   開発サーバーへの接続を止めていたので、**プライベートに変更し、ファイアウォールでプライベートの TCP 8081 だけ許可**した
   （規則名 `Expo dev server 8081`）。別のネットワークでつながらないときは、まずここを見る
 - 開発サーバーは `start-dev.bat`（デスクトップのショートカット「FitRoutine 開発サーバー」）をダブルクリックで起動する（2027-01-02 利用者「毎回コマンドを叩くのが面倒」）。
-  node_modules が無ければ先に `npm ci`。スマホは FR Dev で QR を読む。中身は `npx expo start --dev-client`
+  node_modules が無ければ先に `npm ci`。中身は `npx expo start --dev-client`。**ふだんは使わない**（更新は下の EAS Update で送る）。
+  使うのは profile `devclient` の FR Dev を入れたときだけ
 - development の APK は、**PC の開発サーバーが動いていないとアプリは開かない**。普段使いは
   `preview` プロファイルの中身入り APK（`npx eas-cli@latest build -p android --profile preview`）
 
@@ -378,6 +379,29 @@ npx expo start --dev-client                      # 端末はこの dev サーバ
 - パッケージ名が違うと**記録（SQLite）も別々**。移すときは設定画面の「書き出してコピー」→もう一方で読み込む
 - 普段使い版は中身が固定。画面やロジックを直したら preview をビルドし直して上書きする（記録は残る）
 - 使われなかった `.preview` 用の鍵が Expo のサーバーに残っているが、害はない
+
+### 更新は EAS Update で送る（2027-01-02 利用者「PC で毎回コマンドを叩くのが面倒」）
+
+画面や計算など JS だけの変更は、ビルドし直さずに送る。スマホはアプリを開き直す（切り替えて戻る）だけで反映される。
+
+| 送り先 | 受け取るアプリ | 反映のしかた |
+|---|---|---|
+| チャンネル `development` | FR Dev（profile `development`） | 前面に戻ったとき・起動時（最大10秒待つ）に受け取り、すぐ開き直す |
+| チャンネル `preview` | FitRoutine（普段使い） | 裏で受け取り、次に開いたときに反映（使っている途中で変わらない） |
+
+**送り方**（PC の PowerShell で。api.expo.dev に届く PC から。APP_VARIANT は app.config.js の中身と fingerprint が変わるので必ず合わせる）:
+
+```
+$env:APP_VARIANT='development'; npx eas-cli@latest update --channel development --message "変更の説明" --non-interactive
+$env:APP_VARIANT='preview'; npx eas-cli@latest update --channel preview --message "変更の説明" --non-interactive
+```
+
+- **まず development に送り、FR Dev で確かめてから preview に送る**（確かめる前の変更を普段使いに入れない）
+- `runtimeVersion` は `fingerprint`。ネイティブの構成（`expo-*` の追加、app.json の plugins / permissions、SDK）が変わると
+  今の APK には届かなくなるので、そのときはビルドし直す。送る前に PC で `npm ci` して node_modules を package-lock に合わせる
+- 仕組み：`expo-updates`（~58.0.24）。前面に戻ったときの確認は `src/lib/useAppUpdates.ts`（開発版かどうかは `extra.variant`）
+- FR Dev は開発クライアントをやめた（profile `development` に `developmentClient` なし）。ホットリロードで見たいときだけ
+  profile `devclient`（同じ `.dev` のアプリを開発クライアントで上書き）を作り、`start-dev.bat` で開発サーバーを起動する
 
 **注意**: 一部の実行環境では `api.expo.dev` がブロックされており、`npx expo install --fix` と
 `eas build` が動かない。その場合は `node_modules/expo/bundledNativeModules.json` を読んで

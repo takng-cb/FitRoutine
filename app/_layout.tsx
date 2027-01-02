@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DB_NAME, migrateDb } from '../src/db';
 import { initNotifications } from '../src/lib/notifications';
+import { useAppUpdates } from '../src/lib/useAppUpdates';
 import { colors } from '../src/constants/theme';
 
 function Loading() {
@@ -17,6 +18,7 @@ function Loading() {
 }
 
 export default function RootLayout() {
+  useAppUpdates();
   useEffect(() => {
     initNotifications().catch(() => {
       // 権限が取れなくてもアプリ自体は動かす
